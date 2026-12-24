@@ -1,0 +1,19 @@
+
+=== 3. ROLLING WINDOW WITH DIRECTION (window 100, step 5, series length 400, k = 3, p = 1) ===
+Under a pure random walk: chance of at least one flag somewhere in the series, per-window 5% tests
+   lagged LR, slope>0    per-window cv   8.45   P(any flag) = 0.001   share of windows flagged = 0.0000
+   lagged LR, slope<0    per-window cv   8.45   P(any flag) = 0.779   share of windows flagged = 0.0500
+   DF right tail         per-window cv  -0.05   P(any flag) = 0.721   share of windows flagged = 0.0500
+   DF left tail          per-window cv   2.89   P(any flag) = 0.758   share of windows flagged = 0.0500
+Sup critical values (5% family-wise false alarm): lagged LR, slope>0: 2.50, lagged LR, slope<0: 16.79, DF right tail: 1.32, DF left tail: 4.17
+
+Detection at a 5% family-wise false-alarm rate (sup critical values). Episode starts at t = 200.
+episode                          statistic              detected in episode   median delay   flagged before t=200
+explosive  rho=1.02 len= 50   lagged LR, slope>0          0.947               25            0.017
+explosive  rho=1.02 len= 50   DF right tail               0.984               15            0.018
+explosive  rho=1.04 len= 50   lagged LR, slope>0          0.970               15            0.013
+explosive  rho=1.04 len= 50   DF right tail               1.000               10            0.021
+stationary rho=0.80 len=100   lagged LR, slope<0          0.215               80            0.018
+stationary rho=0.80 len=100   DF left tail                0.348               80            0.018
+stationary rho=0.90 len=100   lagged LR, slope<0          0.077               70            0.017
+stationary rho=0.90 len=100   DF left tail                0.086               70            0.015

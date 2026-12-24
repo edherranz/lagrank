@@ -1,0 +1,11 @@
+Joint test under serially dependent differences: 4 series, 205 observations, 199 reference paths, level 0.05
+Rejection rates; standard error at most 0.016 with 1000 samples and 0.022 with 500.
+
+design                                        flips           null 4           null 8    stat 4, flips   stat 4, null 4   (inconcl.)   samples
+independent differences                       0.038            0.033            0.026            0.035            0.041       0.000      1000
+differences AR(1) +0.5                        0.055            0.026            0.027            0.053            0.042       0.000      1000
+differences MA(1) -0.5                        0.271            0.023            0.014            0.042            0.048       0.000      1000
+differences MA(1) -0.8                        1.000            0.723            0.040            0.379            0.463       0.000      1000
+alternative: one root 0.90                    0.292            0.170            0.108            0.158            0.182       0.000       500
+alternative: one root 1.01                    0.358            0.336            0.230            0.330            0.312       0.000       500
+alternative: spread with root 0.80            0.210            0.044            0.016            0.102            0.112       0.000       500

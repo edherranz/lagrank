@@ -1,0 +1,46 @@
+# Not yet released. Add "date-released" and the DOIs when the software and the notes are deposited.
+cff-version: 1.2.0
+message: "If you use this software, please cite it and the theory note."
+title: "lagrank: lag-pair rank tests for unit roots"
+version: 0.8.5
+authors:
+  - family-names: Herranz
+    given-names: Edward
+license: MIT
+references:
+  - type: thesis
+    title: "New Unit Root Tests to Decrease Spurious Results with Applications in Finance and Temperature Anomalies"
+    authors:
+      - family-names: Herranz
+        given-names: Edward
+    year: 2016
+    thesis-type: "PhD dissertation"
+    institution:
+      name: "George Mason University"
+  - type: article
+    title: "Unit root tests"
+    authors:
+      - family-names: Herranz
+        given-names: Edward
+    year: 2017
+    journal: "WIREs Computational Statistics"
+    volume: 9
+    issue: 3
+    doi: 10.1002/wics.1396
+  - type: article
+    title: "Unit roots in time series with changepoints"
+    authors:
+      - family-names: Herranz
+        given-names: Edward
+      - family-names: Gentle
+        given-names: James
+      - family-names: Wang
+        given-names: George
+    year: 2017
+    journal: "International Journal of Statistics and Probability"
+    volume: 6
+    issue: 6
+    start: 127
+    end: 140
+    doi: 10.5539/ijsp.v6n6p127
+repository-code: "https://github.com/edherranz/lagrank"

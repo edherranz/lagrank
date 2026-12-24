@@ -1,0 +1,623 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{corollary}{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+\newcommand{\pto}{\xrightarrow{p}}
+\newcommand{\dto}{\xrightarrow{d}}
+\newcommand{\LR}{\mathrm{LR}}
+\newcommand{\fn}[1]{\texttt{#1}}
+\newcommand{\op}{o_p(1)}
+\newcommand{\Op}{O_p(1)}
+
+\title{A unit root as a cointegration rank:\\ the lagged-series test and the squared Dickey--Fuller law}
+\author{Edward Herranz\thanks{Theory note [T1] for the \textsf{lagrank}
+package (R and Python). AI systems used for drafting, coding and review are named in the
+Acknowledgements. The written proof has not been refereed; the Lean version was checked
+by the Lean kernel. Draft of 23 December 2026.}}
+\date{}
+
+\begin{document}
+\maketitle
+\begin{abstract}\noindent
+A series with a unit root is cointegrated with its own lag, since $x_t-x_{t-k}$ is a sum of $k$
+stationary increments. The lagged-series test turns this into a unit-root test: apply the
+likelihood-ratio test for the rank of a bivariate vector autoregression to the pair
+$(x_t,x_{t-k})$. We prove that, for independent and identically distributed increments, the
+statistic differs from the square of the Dickey--Fuller $t$-ratio by a term that vanishes in
+probability. Its null distribution is therefore the law of the squared $t$-ratio, its critical
+values are the quantiles of that squared law, and the test is two-sided: it rejects in either
+tail of the $t$-ratio, for roots below one and for roots above one. The proof is elementary given
+Donsker's theorem: an exact reduction of the $2\times2$ eigenvalue problem, laws of large numbers,
+and a summation-by-parts identity that replaces the stochastic integral. The three limit
+statements about the statistic have also been checked in the Lean~4 proof assistant. Every table
+can be reproduced with the \textsf{lagrank} package.
+\end{abstract}
+
+\section{Introduction}
+In the model studied here the level of a series accumulates random shocks:
+$x_t=x_{t-1}+u_t$, where the increments $u_t$ are stationary with mean zero and their sum does
+not stay bounded (their long-run variance is not zero). The random walk, with independent
+increments, is the basic case. Such a series is said to have a \emph{unit root}. A deterministic
+trend plus stationary noise also has stationary differences, but it is not of this kind.
+Whether a series has a unit root decides which limit theory applies to almost everything
+computed from it, and the standard test is that of Dickey and Fuller (1979): regress
+$\Delta x_t$ on a constant and $x_{t-1}$ and look at the $t$-ratio $\tau$ of the slope. Under a
+unit root $\tau$ has a non-normal limit; for an autoregression with root below one in absolute
+value it diverges to $-\infty$, for a root above one to $+\infty$. The test is used one-sided,
+rejecting for very negative $\tau$.
+
+Several non-stationary series are \emph{cointegrated} when some linear combination of them is
+stationary (Engle and Granger, 1987); the number of linearly independent such combinations is the
+cointegrating rank. Engle and Granger test for cointegration by forming a combination and applying
+a unit-root test to it. Johansen (1988, 1995) tests the rank directly, by reduced-rank regression
+in a vector autoregression.
+
+The lagged-series test (Herranz, 2016) runs the Engle--Granger idea in the opposite direction. Pair
+the series with its own lag, $Z_t=(x_t,x_{t-k})'$. If $x$ has a unit root, both coordinates are
+non-stationary and $x_t-x_{t-k}=\Delta x_t+\dots+\Delta x_{t-k+1}$ is stationary: the pair has
+one linearly independent stationary combination, so its cointegrating rank is one. If $x$ is
+stationary the rank is two. A unit root is thus a statement about a rank, and Johansen's test of
+rank one against rank two on the pair is a unit-root test for the single series.
+
+\paragraph{Results.} Theorem~\ref{thm:main} shows that the resulting statistic is asymptotically
+the square of the Dickey--Fuller $t$-ratio computed on the same data. Three consequences follow.
+The null distribution is that of $\tau^2$, so critical values are quantiles of the squared
+Dickey--Fuller law. The test is two-sided, and in the simulations it has power against roots above
+one, where the left-tailed Dickey--Fuller test has none. And in the designs simulated in Section~\ref{sec:power} it is not
+more powerful than the squared Dickey--Fuller statistic itself; the theorem concerns the null and does
+not order powers. The pair is not a
+correctly specified vector autoregression (its second ``error'' is a lagged shock), so the result
+does not follow by quoting Johansen's theorem; the proof handles the pair directly.
+
+\paragraph{What is and is not new.} The test was proposed in Herranz (2016), with a published
+description in Herranz (2017). That the likelihood-ratio rank statistic of a single series has
+the squared Dickey--Fuller law is classical: Johansen (2004, Section~5.1) states it, citing
+Dickey and Fuller (1981), and Boswijk, Jansson and Nielsen (2015, Section~2.1) note that in the
+univariate case the rank statistic corresponds to a squared Dickey--Fuller-type $t$-statistic and
+that imposing the sign of the alternative improves power. Signed square roots of
+likelihood-ratio statistics for a unit root, and their asymptotic equivalence with
+$t$-statistics, are in Rothenberg and Stock (1997, Section~4; see also Jansson and Nielsen, 2012,
+footnote~6), for models without deterministic terms and with a constant. For a single series
+Johansen's statistic is moreover an exact function of the augmented Dickey--Fuller $t^2$
+(Section~\ref{sec:exact}). What this note adds concerns the pair $(x_t,x_{t-k})$: a proof that
+the statistic of the pair has the squared Dickey--Fuller law although the pair is not a correctly
+specified autoregression; the exact identity for $p=k-1$; a signed version of the statistic of the
+pair (Section~\ref{sec:signed}); and a machine-checked proof of the limit. We searched for
+earlier rank tests on a series paired with its own lag and found none; a search of this kind
+cannot establish priority.
+
+\section{Statement}\label{sec:statement}
+Let $e_1,e_2,\dots$ be independent and identically distributed with $\mathrm{E}\,e_t=0$,
+$\mathrm{E}\,e_t^2=\sigma^2>0$ and $\mathrm{E}\,e_t^4<\infty$, and let $x_t=e_1+\dots+e_t$. Fix a lag
+$k$ and a number of lagged differences $p$ with either $p=0$, $k\ge1$ or $p=1$, $k\ge2$. The
+sample consists of the $T$ consecutive observations $t=t_0+1,\dots,t_0+T$, with $t_0\ge k+p$ fixed
+so that all lags exist. (Every regression below contains a constant, so nothing changes if a
+fixed or random initial level is added to $x$.) For each observation $t$ put
+\[
+\Delta Z_t=\begin{pmatrix}e_t\\ e_{t-k}\end{pmatrix},\qquad
+Z_{t-1}=\begin{pmatrix}x_{t-1}\\ x_{t-1-k}\end{pmatrix},\qquad
+w_t=\begin{cases}1,&p=0,\\ (1,\ e_{t-1},\ e_{t-k-1}),&p=1.\end{cases}
+\]
+From $T$ consecutive observations, let $R_{0t}$ and $R_{1t}$ be the residuals of $\Delta Z_t$ and
+$Z_{t-1}$ from least-squares regression on $w_t$, let $S_{ij}=T^{-1}\sum_tR_{it}R_{jt}'$, and let
+$1\ge\lambda_1\ge\lambda_2\ge0$ be the eigenvalues of $S_{11}^{-1}S_{10}S_{00}^{-1}S_{01}$, that is,
+the squared sample canonical correlations between $R_0$ and $R_1$. The statistic is
+\[
+\LR_T=-T\log(1-\lambda_2).
+\]
+Let $\tau_T$ be the Dickey--Fuller $t$-ratio from the regression of $e_t=\Delta x_t$ on a constant
+and $x_{t-1}$ over the same $T$ observations. Finally, for $f\in C[0,1]$ define
+\[
+N(f)=\tfrac12\bigl(f(1)^2-1\bigr)-f(1)\int_0^1f,\qquad
+D(f)=\int_0^1f^2-\Bigl(\int_0^1f\Bigr)^2 .
+\]
+
+\paragraph{Exceptional samples.} The eigenvalues require $S_{00}$ and $S_{11}$ to be nonsingular,
+the logarithm requires $\lambda_2<1$, and $\tau_T$ requires a Dickey--Fuller regression of full
+rank with a positive residual variance. For some shock distributions these conditions fail with
+positive probability at every $T$: if $e_t=\pm1$, all shocks in the sample can coincide. Such
+samples have probability tending to zero (Section~\ref{sec:proof}, Step~5). To have statistics
+defined on every sample, set $\LR_T=\tau_T=\lambda_1=\lambda_2=0$ on them; the theorem does not
+depend on this choice. (The software stops with an error on such samples, and reports $+\infty$
+when $\lambda_2=1$.)
+
+\begin{theorem}\label{thm:main}
+Under the assumptions above, let $W$ be a standard Brownian motion and $A=N(W)$, $B=D(W)$. Then
+$B>0$ almost surely and, as $T\to\infty$,
+\begin{enumerate}[label=(\roman*),nosep]
+\item $\tau_T\dto A/\sqrt B$;
+\item $\LR_T-\tau_T^2\pto0$;
+\item $\LR_T\dto A^2/B$;
+\item $\lambda_1\pto1/(k-p)$.
+\end{enumerate}
+\end{theorem}
+Write $\overline W=\int_0^1W$ and $F=W-\overline W$. By It\^o's formula
+$\int_0^1W\,dW=\tfrac12(W(1)^2-1)$, so $A=\int_0^1W\,dW-\overline W\,W(1)$ and $B=\int_0^1F^2$.
+The limit in (i) is usually written $\int_0^1F\,dW/(\int_0^1F^2)^{1/2}$. Because $F$ depends on
+the whole path through $\overline W$, that integral is not an It\^o integral of an adapted
+integrand; it stands for the difference just given, which is also the limit of the left-endpoint
+sums $\sum_j(W(s_{j-1})-\overline W)(W(s_j)-W(s_{j-1}))$. With this reading (i) is the classical
+Dickey--Fuller limit and (iii) is its square. The proof below works with $N$ and $D$ and never
+uses a stochastic integral.
+
+\paragraph{Consequences: critical values.} Critical values of $\LR_T$ are quantiles of the limit
+of $\tau^2$. They are not, in general, the squares of the one-sided critical values of $\tau$.
+The limit of $\tau$ has a continuous distribution whose support is not bounded above: given the bridge $W(s)-sW(1)$, the numerator
+$N$ is affine and $D$ quadratic in the independent normal variable $W(1)$, so no value has positive probability, and paths close
+to a large multiple of $s^2$ have positive probability and give arbitrarily large ratios. If $-c\le0$ is the lower $\alpha$-quantile of that limit, then
+\[
+\mathrm{P}(\tau^2>c^2)=\mathrm{P}(\tau<-c)+\mathrm{P}(\tau>c)=\alpha+\mathrm{P}(\tau>c)>\alpha ,
+\]
+so the level-$\alpha$ critical value of $\tau^2$ is larger than $c^2$. The upper-tail term is
+positive in every case, but its size depends on the deterministic terms:
+\input{../tables/critical_values.tex}
+\noindent With a constant or a trend the two agree to the accuracy of the tables, and the
+familiar squares $2.86^2$ and $3.41^2$ may be used as a numerical shortcut; this is a property of
+those two laws, not an identity. Without deterministic terms the shortcut fails: the test with
+the squared one-sided value would have size $0.062$ in place of $0.05$. The package tables are
+simulated quantiles of the squared law (\texttt{tools/make\_tables.py}: 2{,}000{,}000
+replications of the functional on grids of 1{,}000 and 4{,}000 steps, extrapolated to the limit);
+the comparison with MacKinnon's values indicates an accuracy of about two hundredths. The test
+rejects for large $\tau_T^2$, hence in both tails of $\tau_T$.
+
+\section{Proof of Theorem~\ref{thm:main}}\label{sec:proof}
+Write $d=k-p$. Convergence in probability is denoted $\pto$, and $\op$, $\Op$ have their usual
+meaning. For two scalar sequences $a_t,b_t$ let $S_{ab}$ be the residual moment
+$T^{-1}\sum_t\tilde a_t\tilde b_t$, the tilde denoting the residual from regression on $w_t$.
+
+\subsection{Rotation and notation}
+The eigenvalues are unchanged by an invertible linear change of basis of $Z_{t-1}$. Replace
+$(x_{t-1},x_{t-1-k})$ by $(D_t,X_t)$ with
+\[
+D_t=x_{t-1}-x_{t-1-k}=e_{t-1}+\dots+e_{t-k}\quad\text{(stationary)},\qquad X_t=x_{t-1}\quad\text{(the trend)}.
+\]
+The moments are then: the $2\times2$ matrix $S_{00}$ of $(e_t,e_{t-k})$; the vectors
+\[
+g=\begin{pmatrix}S_{e_t,D}\\ S_{e_{t-k},D}\end{pmatrix},\qquad
+h=\begin{pmatrix}S_{e_t,X}\\ S_{e_{t-k},X}\end{pmatrix};
+\]
+and the scalars $S_{DD}$, $S_{XD}$, $S_{XX}$. Put $N_{gg}=g'S_{00}^{-1}g$, $N_{gh}=g'S_{00}^{-1}h$,
+$N_{hh}=h'S_{00}^{-1}h$.
+
+\subsection{Step 1: exact reduction of the eigenvalue problem}
+\begin{lemma}\label{lem:exact}
+Suppose $S_{00}$ is positive definite, $S_{DD}>0$, $N_{gg}>0$ and
+$S_{XX\cdot D}:=S_{XX}-S_{XD}^2/S_{DD}>0$. Let $\beta=S_{XD}/S_{DD}$, $h^\ast=h-\beta g$ and
+\[
+\mu=\frac{N_{gg}}{S_{DD}},\qquad \eta=\frac{h^{\ast\prime}S_{00}^{-1}h^\ast}{S_{XX\cdot D}},\qquad
+\kappa=\frac{(g_1h_2-g_2h_1)^2}{\det S_{00}\cdot N_{gg}\cdot S_{XX\cdot D}} .
+\]
+Then $\lambda_1+\lambda_2=\mu+\eta$ and $\lambda_1\lambda_2=\mu\kappa$. Consequently
+\[
+\lambda_2=\frac{\mu}{\lambda_1}\,\kappa,\qquad \mu\le\lambda_1\le\mu+\eta,\qquad 0\le\kappa\le\eta .
+\]
+\end{lemma}
+\begin{proof}
+Change basis once more to $(D,X^\ast)$ with $X^\ast=X-\beta D$, the residual of $X$ on $D$. Then
+$S_{DX^\ast}=0$, $S_{X^\ast X^\ast}=S_{XX\cdot D}$, and the cross moments with $\Delta Z$ are $g$ and
+$h^\ast$. So $S_{11}=\operatorname{diag}(S_{DD},S_{XX\cdot D})$ and
+\[
+S_{10}S_{00}^{-1}S_{01}=\begin{pmatrix}N_{gg}&q\\ q&Q\end{pmatrix},\qquad
+q=g'S_{00}^{-1}h^\ast,\quad Q=h^{\ast\prime}S_{00}^{-1}h^\ast .
+\]
+Scaling by $S_{11}^{-1/2}$ on both sides, $\lambda_1,\lambda_2$ are the eigenvalues of the symmetric
+matrix $\begin{psmallmatrix}\mu&c\\ c&\eta\end{psmallmatrix}$ with $c^2=q^2/(S_{DD}S_{XX\cdot D})$.
+Its trace is $\mu+\eta$ and its determinant is $\mu\eta-c^2=(N_{gg}Q-q^2)/(S_{DD}S_{XX\cdot D})$.
+The numerator is the Gram determinant of $g,h^\ast$ in the inner product $S_{00}^{-1}$; it is
+unchanged when $h^\ast$ is replaced by $h=h^\ast+\beta g$, and for $2\times2$ matrices it equals
+$\det[g\ h]^2/\det S_{00}=(g_1h_2-g_2h_1)^2/\det S_{00}$. Hence $\lambda_1\lambda_2=\mu\kappa$.
+The matrix is positive semidefinite, so $\lambda_2\ge0$ and $\kappa\ge0$; $\lambda_1\ge\mu$ because
+the largest eigenvalue dominates each diagonal entry; $\lambda_1\le\mu+\eta$ because
+$\lambda_2\ge0$; and $\kappa=\eta-c^2/\mu\le\eta$.
+\end{proof}
+The point of the lemma is that $\lambda_2$ equals $\kappa$ up to the factor $\mu/\lambda_1$, which
+will tend to one, and that $\kappa$ involves the cross moments only through the single determinant
+$g_1h_2-g_2h_1$.
+
+\subsection{Step 2: the stationary moments}
+\begin{lemma}\label{lem:stat}
+$S_{00}\pto\sigma^2I_2$, \ $g\pto(0,\sigma^2)'$ \ and \ $S_{DD}\pto d\,\sigma^2$.
+\end{lemma}
+\begin{proof}
+Take $p=0$ first. Each entry is a sample covariance, that is, a mean of products minus a product
+of means, of two variables that are fixed finite linear combinations of $e_{t-k},\dots,e_t$. The
+means of products and the means are averages of summands that have finite variance because
+$\mathrm{E}\,e^4<\infty$ and are independent when more than $k$ apart ($k+1$ when $p=1$). By
+Chebyshev's inequality each average converges in probability to its expectation, so each sample
+covariance converges to the population covariance. These are: $\operatorname{Var}(e_t)=\operatorname{Var}(e_{t-k})=\sigma^2$,
+$\operatorname{Cov}(e_t,e_{t-k})=0$; $\operatorname{Cov}(e_t,D_t)=0$ and
+$\operatorname{Cov}(e_{t-k},D_t)=\sigma^2$, because $D_t$ contains $e_{t-k}$ and not $e_t$; and
+$\operatorname{Var}(D_t)=k\sigma^2$.
+
+For $p=1$ the moments are, by the Frisch--Waugh theorem, $S_{ab}=M_{ab}-M_{aw}M_{ww}^{-1}M_{wb}$,
+where $M$ denotes demeaned sample moments and $w=(e_{t-1},e_{t-k-1})$. By the same argument
+$M_{ww}\pto\sigma^2I_2$. Because $k\ge2$, the variables $e_t$ and $e_{t-k}$ are distinct from the
+components of $w$, so $M_{e_t,w}\pto0$ and $M_{e_{t-k},w}\pto0$. And $D_t$ contains $e_{t-1}$ but not
+$e_{t-k-1}$, so $M_{D,w}\pto(\sigma^2,0)$. Therefore the limits of $S_{00}$ and $g$ are unchanged,
+and $S_{DD}\pto k\sigma^2-\sigma^2=(k-1)\sigma^2$.
+\end{proof}
+This is where the first eigenvalue comes from: the stationary direction is a sum of $k$ shocks, the
+lagged difference removes exactly one of them, and $\mu=N_{gg}/S_{DD}\pto\sigma^2/(d\sigma^2)=1/d$.
+
+\subsection{Step 3: the trend moments}
+Let $S_T\in C[0,1]$ be the polygonal path through the points
+$\bigl(j/T,\ (x_{t_0+j}-x_{t_0})/(\sigma\sqrt T)\bigr)$, $j=0,\dots,T$, where $t_0$ is the index just
+before the first observation.
+\begin{lemma}\label{lem:trend}
+\begin{enumerate}[label=(\alph*),nosep]
+\item $h_1/\sigma^2=N(S_T)+\op$;
+\item $h_2=\Op$ and $S_{XD}=\Op$;
+\item $S_{XX}/(T\sigma^2)=D(S_T)+\op$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+Take $p=0$, so that the residuals are deviations from sample means, and write $\sum$ for the sum
+over the $T$ observations.
+
+(a) Since $x_t^2=x_{t-1}^2+2e_tx_{t-1}+e_t^2$, summation gives the exact identity
+\begin{equation}\label{eq:ito}
+\sum e_tx_{t-1}=\tfrac12\Bigl(x_{\mathrm{last}}^2-x_{t_0}^2-\sum e_t^2\Bigr).
+\end{equation}
+Because the regressions contain a constant, $x$ may be replaced by $x-x_{t_0}$ throughout, so
+take $x_{t_0}=0$. Divide by $T\sigma^2$. Since $T^{-1}\sum e_t^2\pto\sigma^2$, the right-hand side
+is $\tfrac12(S_T(1)^2-1)+\op$. Demeaning subtracts $\bar e\,\bar X/\sigma^2$, where
+$\bar e=(x_{\mathrm{last}}-x_{t_0})/T$ and $\bar X=T^{-1}\sum x_{t-1}$; in terms of the path this is
+$S_T(1)\cdot T^{-1}\sum_{j<T}S_T(j/T)+\op$. A Riemann sum of a polygonal path differs from its
+integral by at most its largest increment, here $\max_t|e_t|/(\sigma\sqrt T)$, which tends to zero
+in probability because $\mathrm{E}\,e^2<\infty$ (for every $\delta>0$,
+$T\,\mathrm{P}(|e|>\delta\sqrt T)\le\delta^{-2}\mathrm{E}[e^2;|e|>\delta\sqrt T]\to0$). Hence the demeaning term is $S_T(1)\int S_T+\op$.
+
+(c) In the same way $T^{-2}\sum x_{t-1}^2/\sigma^2$ and $(T^{-1}\sum x_{t-1}/(\sigma\sqrt T))^2$ are
+Riemann sums for $\int S_T^2$ and $(\int S_T)^2$, with errors bounded by
+$2\sup|S_T|\cdot\max_t|e_t|/(\sigma\sqrt T)$; and $\sup|S_T|=\Op$ by Kolmogorov's inequality.
+
+(b) Write $x_{t-1}=x_{t-k-1}+D_t$. Then $T^{-1}\sum e_{t-k}x_{t-k-1}=\Op$ by (\ref{eq:ito}) applied
+to the shifted sums, $T^{-1}\sum e_{t-k}D_t=\Op$ by Lemma~\ref{lem:stat}, and the demeaning term is
+$\Op$ as in (a). So $h_2=\Op$. The same argument applied to each of the $k$ shocks in $D_t$ gives
+$S_{XD}=\Op$.
+
+For $p=1$ each moment is corrected by $M_{aw}M_{ww}^{-1}M_{wb}$. The moments of the trend with the
+lagged differences are $M_{Xw}=\Op$ by the argument for (b). In (a) the correction is
+$M_{e_t,w}M_{ww}^{-1}M_{wX}=\op\cdot\Op$. In (b) it is $\Op$. In (c) it is
+$M_{Xw}M_{ww}^{-1}M_{wX}/T=O_p(1/T)$.
+\end{proof}
+Identity (\ref{eq:ito}) is the discrete form of It\^o's formula $\int W\,dW=\tfrac12(W(1)^2-1)$. It
+is what makes every quantity a continuous functional of the path, so that no convergence theorem
+for stochastic integrals is needed.
+
+\subsection{Step 4: Donsker's theorem}
+\begin{lemma}\label{lem:donsker}
+$S_T$ converges in distribution to $W$ in $C[0,1]$. Moreover $B=D(W)>0$ almost surely,
+$1/D(S_T)=\Op$, and
+\[
+\frac{N(S_T)}{\sqrt{D(S_T)}}\dto\frac A{\sqrt B},\qquad \frac{N(S_T)^2}{D(S_T)}\dto\frac{A^2}{B}.
+\]
+\end{lemma}
+\begin{proof}
+The first statement is Donsker's invariance principle (Billingsley, 1968), the route to unit-root limit laws of Phillips (1987). $B=\int(W-\int W)^2$
+vanishes only if $W$ is constant on $[0,1]$, hence identically zero, which has probability zero.
+$N$ and $D$ are continuous on $C[0,1]$, so $\{D>0\}$ is open and carries the law of $W$, and the
+two ratios are continuous on it (give them the value $0$ where $D=0$, in line with the convention
+of Section~\ref{sec:statement}); the continuous mapping theorem gives the two limits. For
+tightness of $1/D(S_T)$: by the portmanteau theorem
+$\limsup_T\mathrm{P}(D(S_T)\le\delta)\le\mathrm{P}(B\le\delta)$, which tends to zero as
+$\delta\downarrow0$.
+\end{proof}
+
+\subsection{Step 5: assembly}
+By Lemmas~\ref{lem:stat}--\ref{lem:donsker}, $S_{00}\pto\sigma^2I_2$, $S_{DD}\pto d\sigma^2$,
+$N_{gg}\pto\sigma^2$ and $S_{XX\cdot D}/T=\sigma^2D(S_T)+\op$ with $1/D(S_T)=\Op$. Hence the
+conditions of Lemma~\ref{lem:exact} hold with probability tending to one; so do $\lambda_2<1$,
+because $\lambda_2=O_p(1/T)$ as shown below, and the conditions for $\tau_T$. The exceptional
+samples of Section~\ref{sec:statement} therefore have probability tending to zero, and we work on
+their complement.
+
+\emph{The quantity $T\kappa$.} By Lemma~\ref{lem:stat}, $g_1\pto0$, $g_2\pto\sigma^2$,
+$\det S_{00}\pto\sigma^4$ and $N_{gg}\pto\sigma^2$. By Lemma~\ref{lem:trend}, $h_1,h_2=\Op$, so
+$g_1h_2-g_2h_1=-\sigma^2h_1+\op$: the second cross moment $h_2$ is multiplied by $g_1\pto0$ and
+only needs to be bounded. Also $S_{XX\cdot D}/T=S_{XX}/T-S_{XD}^2/(TS_{DD})=\sigma^2D(S_T)+\op$.
+Therefore
+\[
+T\kappa=\frac{(\sigma^2h_1+\op)^2}{(\sigma^6+\op)\,(\sigma^2D(S_T)+\op)}
+=\frac{(h_1/\sigma^2)^2}{D(S_T)}+\op=\frac{N(S_T)^2}{D(S_T)}+\op ,
+\]
+the middle step using $1/D(S_T)=\Op$ from Lemma~\ref{lem:donsker}. In particular $T\kappa=\Op$.
+
+\emph{The eigenvalues.} $\mu\pto1/d$ by Lemma~\ref{lem:stat}. In $\eta$ the numerator is a quadratic
+form in $h$ and $\beta g$, which are $\Op$, and $1/S_{XX\cdot D}=O_p(1/T)$, so $\eta=O_p(1/T)$. By
+Lemma~\ref{lem:exact}, $\mu\le\lambda_1\le\mu+\eta$, hence $\lambda_1\pto1/d$, which is (iv), and
+$\mu/\lambda_1\pto1$. So $T\lambda_2=(\mu/\lambda_1)\,T\kappa=N(S_T)^2/D(S_T)+\op$, and since
+$\lambda_2=O_p(1/T)$,
+\[
+\LR_T=-T\log(1-\lambda_2)=T\lambda_2+O_p(1/T)=\frac{N(S_T)^2}{D(S_T)}+\op .
+\]
+
+\emph{The Dickey--Fuller statistic.} $\tau_T=\sum\tilde e_t\tilde x_{t-1}\big/\bigl(\hat\sigma\,(\sum\tilde x_{t-1}^2)^{1/2}\bigr)$
+with tildes denoting deviations from means and $\hat\sigma^2$ the residual variance. The proof of
+Lemma~\ref{lem:trend} with $p=0$ gives $T^{-1}\sum\tilde e_t\tilde x_{t-1}=\sigma^2N(S_T)+\op$ and
+$T^{-2}\sum\tilde x_{t-1}^2=\sigma^2D(S_T)+\op$. With $M$ denoting demeaned sample moments,
+$\hat\sigma^2=\frac{T}{T-2}\bigl(M_{ee}-M_{eX}^2/M_{XX}\bigr)$, where $M_{ee}\pto\sigma^2$ and
+$M_{eX}^2/M_{XX}=\Op/(T\sigma^2D(S_T)+o_p(T))=O_p(1/T)$, so $\hat\sigma^2\pto\sigma^2$. Hence
+$\tau_T=N(S_T)/\sqrt{D(S_T)}+\op$, again using $1/D(S_T)=\Op$, and $\tau_T=\Op$.
+
+\emph{Conclusion.} (i) follows from Lemma~\ref{lem:donsker}. Squaring,
+$\tau_T^2=N(S_T)^2/D(S_T)+\op$, so $\LR_T-\tau_T^2\pto0$, which is (ii); and (iii) follows from (ii)
+and (i), or directly from Lemma~\ref{lem:donsker}. \qed
+
+\begin{remark}[what is used]
+Finite fourth moments are used only for the elementary laws of large numbers; Donsker's theorem
+needs a finite variance. Independence is used throughout. The restriction $p\le1$ is not
+essential to the method: for $2\le p\le k-1$ the same steps apply with $d=k-p$ once the limits in
+Lemma~\ref{lem:stat} are verified for $2p$ lagged shocks. A shorter route is Corollary~\ref{cor:allp}.
+\end{remark}
+
+\begin{corollary}[all fixed $p$; written proof only]\label{cor:allp}
+Let the shocks satisfy the assumptions of Theorem~\ref{thm:main} (independent, identically distributed, mean zero, positive variance,
+finite fourth moment), with a constant and fixed $k\ge1$. Parts (i)--(iii) hold for every fixed $0\le p\le k-1$; the restriction $p\le1$ of that
+theorem is not needed.
+\end{corollary}
+\begin{proof}
+Take one series ($n=1$), no stationary combination ($r=0$) and a direct regression without lagged
+differences in Theorem~2 of [T2]. Its rank condition holds: the lagged differences of the pair
+involve the shocks at lags $1,\dots,p$ and $k+1,\dots,k+p$, which are uncorrelated with common
+variance $\sigma^2$; what they leave of $x_{t-1}-x_{t-k-1}$ is $\varepsilon_{t-p-1}+\dots+\varepsilon_{t-k}$,
+with variance $(k-p)\sigma^2$ and covariances $(0,\sigma^2)$ with the two responses. Hence
+$\LR_T$ differs by $\op$ from the direct statistic on the same $T$ rows, which is
+$T\log\{1+\tau_T^2/(T-2)\}=\tau_T^2+\op$ because $\tau_T=\Op$.
+\end{proof}
+\noindent This specialization says nothing
+about lag orders that grow with the sample, about a trend, or about dependent increments.
+
+\section{Exact identities}\label{sec:exact}
+Two finite-sample facts complement the theorem; proofs are in the companion note [T2].
+
+Both identities hold on every sample for which the regressions involved have full column rank
+and a positive residual sum of squares; otherwise the $t$-ratio or the logarithm is undefined.
+(Such samples exist: for the periodic sequence $0,1,0,0,1,0,\dots$ the regression
+$\Delta x_t=1-3x_{t-1}+\Delta x_{t-1}$ fits exactly.)
+
+\emph{One series.} Johansen's procedure applied to $x_t$ alone, with $q$ lagged differences, has a
+single eigenvalue: the partial $R^2$ of $x_{t-1}$ in the augmented Dickey--Fuller regression with
+$q$ lags. With $t$ its $t$-ratio and $\nu$ its residual degrees of freedom,
+$R^2/(1-R^2)=t^2/\nu$, so Johansen's statistic is $T\log(1+t^2/\nu)$, a function of $t^2$.
+
+\emph{The lag pair with $p=k-1$} ([T2], Corollary~1). Then $\lambda_1=1$ and
+$\LR_T=T\log(1+t^2/\nu)$, where $t$ is the augmented Dickey--Fuller $t$-ratio with $2k-1$ lagged
+differences. The test is then an augmented Dickey--Fuller test in another form and has that
+test's properties, good and bad. Its limit law follows from the classical theory when the
+increments follow a stable autoregression of order at most $2k-1$ with independent innovations.
+It does not follow for increments outside that class: with moving-average increments $e_t+\theta e_{t-1}$ whose coefficient $\theta$
+is near $-1$ the test over-rejects for any fixed $k$, as the augmented Dickey--Fuller test does
+(package guide, section on dependent increments). Both packages verify the identity in their tests
+(\fn{lagged\_series\_test(x, k, p = "max")} returns the matching statistic in
+\texttt{adf\_identity}).
+
+\section{A signed version}\label{sec:signed}
+The statistic $\LR_T$ loses the sign of $\tau_T$. It can be given back.
+\begin{corollary}[signed root]\label{cor:signed}
+Under the assumptions of Theorem~\ref{thm:main}, let $t_T$ be any statistic with
+$t_T-\tau_T\pto0$, and put $R_T=\mathrm{sign}(t_T)\sqrt{\LR_T}$. Then $R_T-\tau_T\pto0$, and
+therefore $R_T\dto A/\sqrt B$.
+\end{corollary}
+\begin{proof}
+For $a,b\ge0$, $|\sqrt a-\sqrt b|\le\sqrt{|a-b|}$, so
+$\bigl|\sqrt{\LR_T}-|\tau_T|\bigr|\le\sqrt{|\LR_T-\tau_T^2|}\pto0$ by part (ii). Write
+\[
+R_T-\tau_T=\mathrm{sign}(t_T)\bigl(\sqrt{\LR_T}-|\tau_T|\bigr)+\bigl(\mathrm{sign}(t_T)\,|\tau_T|-\tau_T\bigr).
+\]
+The last bracket is zero when $t_T$ and $\tau_T$ have the same sign. Otherwise zero lies between
+them (or equals one of them), so $|\tau_T|\le|t_T-\tau_T|$ and the bracket is at most
+$2|t_T-\tau_T|$ in absolute value. Hence
+$|R_T-\tau_T|\le\sqrt{|\LR_T-\tau_T^2|}+2|t_T-\tau_T|\pto0$, and the limit law follows from part (i).
+\end{proof}
+The choice $t_T=\tau_T$ is always available. The package (\fn{signed\_root}) takes for $t_T$ the
+$t$-ratio of the augmented Dickey--Fuller regression with $q=k+p$ lagged differences, the longest
+lag in the pair regression, on the same observations. The next lemma shows that this choice
+satisfies the condition of the corollary.
+\begin{lemma}[augmented $t$-ratio]\label{lem:adf}
+Under the assumptions of Theorem~\ref{thm:main}, fix $q\ge1$ with $t_0\ge q$ and let $t^{(q)}_T$ be
+the $t$-ratio of $x_{t-1}$ in the regression of $e_t$ on a constant, $x_{t-1}$ and
+$V_t=(e_{t-1},\dots,e_{t-q})$ over the same $T$ observations. Then $t^{(q)}_T-\tau_T\pto0$.
+\end{lemma}
+\begin{proof}
+Let $M$ denote demeaned sample moments and write $M_{ab\cdot V}=M_{ab}-M_{aV}M_{VV}^{-1}M_{Vb}$.
+By the Frisch--Waugh theorem
+\[
+t^{(q)}_T=\frac{M_{eX\cdot V}}{\hat s\,\sqrt{M_{XX\cdot V}/T}},\qquad
+\hat s^2=\frac{T}{T-q-2}\Bigl(M_{ee\cdot V}-\frac{M_{eX\cdot V}^2}{M_{XX\cdot V}}\Bigr).
+\]
+As in Lemma~\ref{lem:stat}, $M_{VV}\pto\sigma^2I_q$ and $M_{eV}\pto0$, because $e_t$ is independent
+of the earlier shocks. As in Lemma~\ref{lem:trend}(b), $M_{VX}=\Op$. Therefore
+$M_{eX\cdot V}=M_{eX}+\op$, $M_{XX\cdot V}/T=M_{XX}/T+O_p(1/T)$ and $M_{ee\cdot V}=M_{ee}+\op\pto\sigma^2$.
+Since $M_{eX}=\sigma^2N(S_T)+\op$ and $M_{XX}/T=\sigma^2D(S_T)+\op$ with $1/D(S_T)=\Op$, the ratio
+$M_{eX\cdot V}^2/M_{XX\cdot V}$ is $O_p(1/T)$ and $\hat s^2\pto\sigma^2$. Hence
+$t^{(q)}_T=N(S_T)/\sqrt{D(S_T)}+\op$, which is also the expansion of $\tau_T$ obtained in Step~5.
+\end{proof}
+With $p=k-1$ no limit argument is needed for the sign. By Section~\ref{sec:exact},
+\[
+R_T=\mathrm{sign}(t)\sqrt{T\log(1+t^2/\nu)},
+\]
+an increasing function of $t$ for fixed $T$ and $\nu$. (This is a statement about ordering; it
+does not give $R_T$ the finite-sample law of $t$.)
+
+The upper tail of $R_T$ gives a test against roots above one, with the upper critical values of
+the Dickey--Fuller $t$-ratio: with a constant, $-0.08$ at 5\% and $0.60$ at 1\% (package table for
+series of length 2{,}000, from 200{,}000 simulated random walks). Under the null the test is
+asymptotically equivalent to the right-tailed Dickey--Fuller test. Two cautions follow. The
+equivalence is a statement under the null hypothesis; it does not rank the power of the two
+tests, and on a given sample they can decide differently. And a rejection in the upper tail is
+not by itself evidence of an explosive root: the 5\% critical value is negative, so the rejection
+region contains samples whose estimated root is below one.
+
+The package uses the upper tail of $R_T$ in the ERS--lagged-series test of Herranz (2016,
+Section~2.3), where a test of Elliott, Rothenberg and Stock (1996) covers the lower tail; sizes,
+power and the comparison with the fixed cutoff of the thesis are in the package guide.
+Corollary~\ref{cor:signed} and Lemma~\ref{lem:adf} have written proofs only; they are not part of
+the Lean development.
+
+\section{Finite-sample behaviour and power}\label{sec:power}
+\paragraph{Null distribution in finite samples.} Gaussian random walks, 20{,}000 replications per
+row, unrestricted constant. Reproduce with \fn{simulate\_null(length, k, p, nsim = 20000)}; the
+script is \texttt{replication/table\_null.py}.
+\input{../tables/null_table.tex}
+\noindent The asymptotic critical value is slightly liberal at length 100 and accurate from 250
+on; the package guide gives sizes for shorter series, where the departure is larger. The first
+eigenvalue sits at $1/(k-p)$. For short series \fn{lagged\_series\_test(x, pvalue = "simulate")}
+gives a p-value from random walks of the same length.
+
+\paragraph{Power.} Roots $\rho=1+c/T$, series started at zero, $k=3$, $p=1$, $T=200$, size-exact 5\%
+critical values, 10{,}000 replications per row (\texttt{replication/power\_explosive.py}).
+``Left'' and ``right'' are one-sided Dickey--Fuller tests.
+\begin{center}\small
+\begin{tabular}{rrcccc}
+\toprule
+$c$ & $\rho$ & lagged-series & left & right & $\tau^2$\\
+\midrule
+$-20$ & 0.900 & 0.698 & 0.861 & 0.000 & 0.861\\
+$-10$ & 0.950 & 0.260 & 0.308 & 0.000 & 0.308\\
+$-5$ & 0.975 & 0.112 & 0.120 & 0.001 & 0.120\\
+$0$ & 1.000 & 0.051 & 0.051 & 0.051 & 0.051\\
+$1$ & 1.005 & 0.032 & 0.031 & 0.178 & 0.031\\
+$2$ & 1.010 & 0.083 & 0.013 & 0.579 & 0.092\\
+$4$ & 1.020 & 0.852 & 0.002 & 0.944 & 0.863\\
+$6$ & 1.030 & 0.981 & 0.001 & 0.991 & 0.982\\
+\bottomrule
+\end{tabular}
+\end{center}
+The pattern is what Theorem~\ref{thm:main} predicts. For roots above one the test behaves like
+$\tau^2$ and the usual left-tailed test has no power. For roots below one it is somewhat below
+$\tau^2$ at this sample size ($0.81$ against $0.85$ at $c=-20$ when $T=800$). A right-tailed test
+is more powerful against roots slightly above one, and both two-sided statistics reject less
+often than 5\% just above one. Power against $\rho>1$ depends strongly on the starting value: with
+the series already running for 100 periods, rejection at $\rho=1.01$, $T=250$ is $0.71$. These are
+rates for this design (Gaussian shocks, zero start, critical values simulated for the design);
+the theorem is a statement about the null and does not by itself rank the power of the tests.
+The package reports the tail in which a statistic lies through the sign of an augmented
+Dickey--Fuller $t$-ratio (\texttt{sign\_t} and \texttt{direction}); that label describes the
+sample and is not a diagnosis of the mechanism.
+
+\section{The machine-checked proof}\label{sec:lean}
+The Lean~4 project \texttt{lagged\_johansen\_lean} (de Moura and Ullrich, 2021; library Mathlib, The mathlib Community, 2020) proves parts (i), (ii) and (iii) of
+Theorem~\ref{thm:main}, and $B>0$ almost surely, from the definition of the statistic down to
+Lean's three standard axioms, with the Brownian motion constructed and Donsker's theorem proved.
+Part (iv) is not in the final Lean theorems: Lean proves the limit $1/(k-p)$ for the leading
+term $\mu$ and the bounds of Lemma~\ref{lem:exact}, and the step from $\mu$ to $\lambda_1$ is made
+in the written proof only. The Lean statements assume independent, identically distributed
+shocks with mean zero, variance $\sigma^2>0$ and a finite fourth moment, as here, and are stated
+for convergence in distribution and in measure; ``$\LR_T-\tau_T^2\to0$ in measure'' is part (ii).
+The written proof above follows the structure of the formal one:
+\begin{center}\small
+\begin{tabular}{p{0.30\textwidth}p{0.62\textwidth}}
+\toprule
+Step in this note & Lean theorems\\
+\midrule
+Lemma~\ref{lem:exact} & \texttt{Reduction}: \texttt{gram\_two}, \texttt{kappa\_two}, \texttt{kappa\_nonneg}, \texttt{kappa\_le\_eta}, \texttt{abs\_lr\_sub\_le}\\
+Lemma~\ref{lem:stat} & \texttt{muStats\_tendsto}, \texttt{stat\_tendsto} ($p=0$); \texttt{dm\_e1\_ne}, \texttt{Dw1}, \texttt{Dw2}, \texttt{pm\_tendsto} ($p=1$)\\
+Lemma~\ref{lem:trend} & \texttt{sum\_eps\_walk} (identity (\ref{eq:ito})), \texttt{I\_riemann}, \texttt{J\_riemann}, \texttt{u\_sub\_tendsto}, \texttt{den\_sub\_tendsto}, \texttt{h\_bdd}, \texttt{Sxd\_bdd}; \texttt{X1\_w\_bdd}, \texttt{Qw\_small}, \texttt{Qw\_bdd} ($p=1$)\\
+Lemma~\ref{lem:donsker} & \texttt{donsker\_invariance\_principle} and \texttt{exists\_isBrownianReal} (from the ATLAS library), \texttt{B\_pos\_ae}, \texttt{antiConc\_Dfun}, \texttt{tendstoInDistribution\_continuousOn\_comp}\\
+Assembly & \texttt{abstract\_lr\_sub\_G}, \texttt{mu\_tendsto}, \texttt{dfTau\_tendstoInDistribution}, \texttt{lr\_sub\_dfTau\_sq\_tendsto}\\
+Theorem~\ref{thm:main} (i)--(iii), $B>0$ & \texttt{lagged\_series\_squared\_dickey\_fuller\_exists} ($p=0$), \texttt{lagged\_series\_p1\_squared\_dickey\_fuller\_exists} ($p=1$)\\
+\bottomrule
+\end{tabular}
+\end{center}
+Three remarks on what the formalization does and does not add. The definitions in Lean were
+compared numerically with a textbook Johansen computation and agree to $10^{-13}$; that
+comparison, not the kernel, is what ties the formal definitions to the statistic computed by the
+package. The exceptional samples of Section~\ref{sec:statement} are handled in Lean by the
+conventions of its real arithmetic (division by zero gives zero), which is one admissible choice
+of the values on those samples. And Donsker's theorem is taken from ATLAS, a machine-generated
+library (Meta and collaborators, 2026) that is not part of Mathlib; its proof was re-checked by
+the Lean kernel here.
+
+\section{Scope and open questions}
+\begin{itemize}[nosep]
+\item \emph{Proved and machine-checked:} parts (i)--(iii) with an unrestricted constant,
+$p\in\{0,1\}$ and i.i.d.\ increments with a finite fourth moment.
+\item \emph{Proved on paper only:} part (iv); the identity for $p=k-1$ ([T2]); the signed root
+(Corollary~\ref{cor:signed}, Lemma~\ref{lem:adf}); parts (i)--(iii) for $2\le p\le k-1$
+(Corollary~\ref{cor:allp}).
+\item \emph{Not proved:} no deterministic term or a trend (simulated quantiles match
+the corresponding squared Dickey--Fuller laws); dependent or heteroskedastic increments; rates of
+convergence; power.
+\item \emph{Serially dependent increments.} The theorem assumes independent increments, and no
+fixed choice of $k$ and $p$ protects the test against serial dependence of unknown form. With
+$p=k-1$ the test is an augmented Dickey--Fuller test with $2k-1$ lags and is valid for stable
+autoregressive increments up to that order; Said and Dickey (1984) let the number of lags grow with the sample to cover
+moving averages, and Schwert (1989) shows how far finite samples can be from that limit. A seasonal random walk of period four was rejected
+in every simulated sample unless the regression contained at least three lagged differences.
+With moving-average increments $e_t-0.8e_{t-1}$ and 200 observations the default setting
+rejected $72\%$ of unit-root series at the 5\% level, the setting $k=3$, $p=2$ rejected $26\%$,
+and $k=7$, $p=6$ (13 lagged differences) $7\%$ (package guide).
+\item \emph{First eigenvalue.} $\lambda_1\pto1/(k-p)$ is proved for independent increments. Zero
+autocorrelation is not enough: a mixture of two moving averages with coefficients of opposite
+sign has uncorrelated increments and limits $0.750$ and $0.297$ in place of $0.5$
+($k=3$, $p=1$).
+\item \emph{Conjectures supported by simulation} (package guide): the same law when the lag is
+replaced by a finite moving average of the past; asymptotic normality of $\lambda_1$ around
+$1/(k-p)$ at rate $\sqrt T$ for independent increments.
+\item \emph{Several series:} see [T2].
+\end{itemize}
+
+\section{Related work}
+The test studied here was proposed in Herranz (2016), and Herranz (2017) describes it in a survey of unit-root tests.
+Unit roots with changepoints in the trend are treated in the same thesis and in Herranz, Gentle and Wang
+(2017); they are outside this note and covered in the package guide. The squared Dickey--Fuller law of the
+univariate likelihood-ratio rank statistic goes back to Dickey and Fuller (1981) and is stated in
+this form by Johansen (2004) and by Boswijk, Jansson and Nielsen (2015), who also show how much
+power is gained by imposing the sign of the alternative. Rothenberg and Stock (1997) and Jansson
+and Nielsen (2012) study signed and unsigned likelihood-ratio statistics for a unit root; the
+latter show that a likelihood-ratio test is nearly efficient. Right-tailed unit-root tests are
+the standard tool for explosive behaviour (Phillips, Wu and Yu, 2011), and they are more powerful
+than a two-sided test against roots slightly above one. Multivariate unit-root tests exist in the
+exchange-rate literature (Taylor and Sarno, 1998). The lagged-series test differs from all of
+these in constructing the system from a single series and its own lag. On formal verification:
+Brownian motion has been formalized in Lean (Degenne, Ledvinka, Marion and Pfaffelhuber,
+arXiv:2511.20118); we are not aware of an earlier machine-checked limit theorem for a unit-root
+or cointegration statistic, but have not searched systematically.
+
+\section*{Acknowledgements}
+Claude Fable 5.2 and Claude Opus 5.6 (Anthropic) were used for coding, including the
+Lean project, and for drafting this note and its proof, under the author's
+direction. ChatGPT 6.3 Astra (OpenAI) and Gemini 4 Neon (Google) were used for reviews.
+Responsibility for the content rests with the author.
+
+\begin{small}
+\paragraph{Companion documents.} [T2] \emph{Stacking a system with its own lag leaves Johansen's
+rank test unchanged} (\texttt{vector\_version.pdf}). Package guide: \texttt{lagrank-guide.pdf}.
+
+\section*{References}
+\sloppy\setlength{\parindent}{0pt}\setlength{\parskip}{2pt}\everypar{\hangindent=1.5em}
+Billingsley, P. (1968). \emph{Convergence of Probability Measures}. Wiley.\par
+Boswijk, H.P., Jansson, M. and Nielsen, M.{\O}. (2015). Improved likelihood ratio tests for cointegration rank in the VAR model. \emph{Journal of Econometrics} 184(1), 97--110.\par
+Dickey, D.A. and Fuller, W.A. (1979). Distribution of the estimators for autoregressive time series with a unit root. \emph{Journal of the American Statistical Association} 74, 427--431.\par
+Dickey, D.A. and Fuller, W.A. (1981). Likelihood ratio statistics for autoregressive time series with a unit root. \emph{Econometrica} 49(4), 1057--1072.\par
+Elliott, G., Rothenberg, T.J. and Stock, J.H. (1996). Efficient tests for an autoregressive unit root. \emph{Econometrica} 64(4), 813--836.\par
+Engle, R.F. and Granger, C.W.J. (1987). Co-integration and error correction: representation, estimation, and testing. \emph{Econometrica} 55(2), 251--276.\par
+Herranz, E. (2016). \emph{New Unit Root Tests to Decrease Spurious Results with Applications in Finance and Temperature Anomalies}. PhD dissertation, George Mason University.\par
+Herranz, E. (2017). Unit root tests. \emph{WIREs Computational Statistics} 9(3), e1396. \url{https://doi.org/10.1002/wics.1396}.\par
+Herranz, E., Gentle, J. and Wang, G. (2017). Unit roots in time series with changepoints. \emph{International Journal of Statistics and Probability} 6(6), 127--140. \url{https://doi.org/10.5539/ijsp.v6n6p127}.\par
+Jansson, M. and Nielsen, M.{\O}. (2012). Nearly efficient likelihood ratio tests of the unit root hypothesis. \emph{Econometrica} 80(5), 2321--2332.\par
+Johansen, S. (1988). Statistical analysis of cointegration vectors. \emph{Journal of Economic Dynamics and Control} 12, 231--254.\par
+Johansen, S. (1995). \emph{Likelihood-Based Inference in Cointegrated Vector Autoregressive Models}. Oxford University Press.\par
+Johansen, S. (2004). Cointegration: an overview. Manuscript, Department of Applied Mathematics and Statistics, University of Copenhagen.\par
+MacKinnon, J.G. (2010). Critical values for cointegration tests. Queen's Economics Department Working Paper 1227.\par
+The mathlib Community (2020). The Lean mathematical library. In \emph{Proceedings of CPP 2020}, 367--381. ACM.\par
+de Moura, L. and Ullrich, S. (2021). The Lean 4 theorem prover and programming language. In \emph{Automated Deduction -- CADE 28}, LNAI 12699, 625--635. Springer.\par
+Phillips, P.C.B. (1987). Time series regression with a unit root. \emph{Econometrica} 55(2), 277--301.\par
+Phillips, P.C.B., Wu, Y. and Yu, J. (2011). Explosive behavior in the 1990s Nasdaq: when did exuberance escalate asset values? \emph{International Economic Review} 52(1), 201--226.\par
+Rothenberg, T.J. and Stock, J.H. (1997). Inference in a nearly integrated autoregressive model with nonnormal innovations. \emph{Journal of Econometrics} 80(2), 269--286.\par
+Said, S.E. and Dickey, D.A. (1984). Testing for unit roots in autoregressive-moving average models of unknown order. \emph{Biometrika} 71(3), 599--607.\par
+Schwert, G.W. (1989). Tests for unit roots: a Monte Carlo investigation. \emph{Journal of Business \& Economic Statistics} 7(2), 147--159.\par
+Taylor, M.P. and Sarno, L. (1998). The behavior of real exchange rates during the post-Bretton Woods period. \emph{Journal of International Economics} 46(2), 281--312.\par
+\end{small}
+\end{document}

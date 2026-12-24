@@ -1,0 +1,4 @@
+vector,pvalue,stat_vector,stat_upper,stat_lower,p_vector,p_upper,p_lower,series_upper,series_lower
+direct,0.35,21.66750597,-0.842742335866,3.18736992364,0.35,0.25,0.125,3,2
+stack,0.325,24.5596447059,-0.842742335866,3.18736992364,0.25,0.25,0.125,3,2
+none,0.25,NA,-0.842742335866,3.18736992364,NA,0.25,0.125,3,2

@@ -1,0 +1,32 @@
+
+--- start at zero ---
+5% critical values: stack p=0: 52.84, stack p=1: 53.90, stack p=2: 55.41, Johansen q=0: 49.99, Johansen q=5: 55.41, DF left (min of 4): 3.39
+scenario                                     stack p=0           stack p=1           stack p=2        Johansen q=0        Johansen q=5  DF left (min of 4)
+null (4 random walks)                            0.046               0.054               0.052               0.050               0.052               0.050
+  tabulated: stack p=1 against the tabulated 5% value 49.65 rejects 0.107 (simulated value 53.90)
+all four explosive, c=1                          0.039               0.042               0.041               0.037               0.041               0.036
+all four explosive, c=2                          0.203               0.197               0.179               0.271               0.179               0.013
+all four explosive, c=4                          0.993               0.989               0.974               0.999               0.974               0.002
+all four explosive, c=6                          0.995               0.992               0.980               1.000               0.980               0.001
+one explosive (c=4), three RW                    0.761               0.746               0.710               0.820               0.710               0.039
+one explosive (c=6), three RW                    0.961               0.960               0.937               0.980               0.937               0.042
+all four stationary, c=-5                        0.082               0.078               0.068               0.087               0.068               0.121
+all four stationary, c=-10                       0.207               0.167               0.132               0.288               0.132               0.366
+all four stationary, c=-20                       0.792               0.660               0.551               0.935               0.551               0.954
+same-sample agreement at c=4: P(stack p=2 and Johansen q=5 decide alike) = 1.000  max |difference of the two statistics| = 3.5e-11
+
+--- series already running for 50 periods ---
+5% critical values: stack p=0: 53.09, stack p=1: 54.24, stack p=2: 55.79, Johansen q=0: 50.28, Johansen q=5: 55.79, DF left (min of 4): 3.39
+scenario                                     stack p=0           stack p=1           stack p=2        Johansen q=0        Johansen q=5  DF left (min of 4)
+null (4 random walks)                            0.049               0.050               0.044               0.053               0.044               0.054
+  tabulated: stack p=1 against the tabulated 5% value 49.65 rejects 0.120 (simulated value 54.24)
+all four explosive, c=1                          0.030               0.034               0.033               0.035               0.033               0.030
+all four explosive, c=2                          0.534               0.498               0.449               0.703               0.449               0.006
+all four explosive, c=4                          0.993               0.993               0.978               1.000               0.978               0.001
+all four explosive, c=6                          0.995               0.996               0.985               1.000               0.985               0.000
+one explosive (c=4), three RW                    0.900               0.895               0.865               0.932               0.865               0.034
+one explosive (c=6), three RW                    0.982               0.978               0.959               0.996               0.959               0.037
+all four stationary, c=-5                        0.079               0.075               0.065               0.087               0.065               0.130
+all four stationary, c=-10                       0.233               0.189               0.164               0.292               0.164               0.385
+all four stationary, c=-20                       0.799               0.671               0.553               0.933               0.553               0.966
+same-sample agreement at c=4: P(stack p=2 and Johansen q=5 decide alike) = 1.000  max |difference of the two statistics| = 4.2e-11

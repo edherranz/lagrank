@@ -1,0 +1,19 @@
+\begin{center}\small
+\begin{tabular}{lcccc}
+\toprule
+ & \multicolumn{3}{c}{direct statistic, lagged differences} & lag stack\\
+Design & 0 & 1 (default) & 2 & ($k=3$, $p=1$)\\
+\midrule
+unit roots, independent differences & 0.042 & 0.043 & 0.044 & 0.045\\
+unit roots, differences AR(1) $+0.5$ & 0.316 & 0.048 & 0.046 & 0.050\\
+unit roots, differences AR(1) $-0.5$ & 0.739 & 0.052 & 0.051 & 0.056\\
+unit roots, differences MA(1) $-0.5$ & 0.977 & 0.271 & 0.073 & 0.071\\
+unit roots, differences MA(1) $-0.8$ & 1.000 & 1.000 & 0.992 & 0.995\\
+\midrule
+one root 0.90 & 0.323 & 0.288 & 0.269 & 0.256\\
+one root 1.01 & 0.368 & 0.370 & 0.374 & 0.372\\
+all roots 0.95 & 0.224 & 0.221 & 0.204 & 0.167\\
+spread with root 0.80 & 0.307 & 0.227 & 0.170 & 0.123\\
+\bottomrule
+\end{tabular}
+\end{center}

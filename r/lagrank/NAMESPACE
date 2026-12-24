@@ -1,0 +1,16 @@
+export(lagged_series_test, stacked_rank_test, partner_test, first_eigenvalue_test,
+       rolling_lagged_test, alternating_root_test, ma_weights, lag_weights,
+       ers_lagged_test, ers_test, signed_root, gls_detrend, ers_critical_values,
+       joint_unit_root_test, format_pvalue,
+       break_test, za_test, za_lagged_test, hbpza_test, segment_adf_test, bai_perron, threshold_test,
+       johansen_eigen, adf_tau, critical_values, pvalue_from_table, simulate_null)
+S3method(print, lagrank_test)
+S3method(print, lagrank_stacked)
+S3method(print, lagrank_rolling)
+S3method(print, lagrank_ers)
+S3method(print, lagrank_ers_lagged)
+S3method(print, lagrank_joint)
+S3method(print, lagrank_break)
+S3method(print, lagrank_published)
+S3method(print, lagrank_threshold)
+importFrom(stats, approx, quantile, rnorm, setNames)

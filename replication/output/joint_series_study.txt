@@ -1,0 +1,14 @@
+Single-series p-values of the joint test: 4 series, 205 observations, 199 sign flips, level 0.05
+Rejection and flagging rates; standard error at most 0.016 with 1000 samples, about 0.005 near 5% with 2000.
+
+design                               joint  upper only  flagged, paths  flagged, table  random walk flagged, paths   table  samples
+four random walks                    0.045       0.046              --              --                       0.037   0.048     2000
+four random walks, Student t(3)      0.040       0.044              --              --                       0.032   0.053     1000
+four random walks, std. dev. doubles   0.041       0.039              --              --                       0.025   0.115     1000
+series 1 has root 0.80               0.839       0.038           0.684           0.806                       0.029   0.041     1000
+series 1 has root 0.90               0.301       0.036           0.218           0.244                       0.033   0.036     1000
+series 1 has root 1.01               0.375       0.478           0.328           0.406                       0.022   0.028     1000
+series 1 has root 1.02               0.929       0.936           0.910           0.931                       0.030   0.053     1000
+series 1 has root 1.03               0.987       0.992           0.766           0.989                       0.029   0.042     1000
+series 1 has root 1.05               0.999       0.995           0.165           0.999                       0.027   0.031     1000
+series 1 has root 1.10               0.970       0.581           0.001           1.000                       0.026   0.034     1000

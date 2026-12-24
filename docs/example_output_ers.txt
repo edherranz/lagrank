@@ -1,0 +1,45 @@
+> S <- read.csv(system.file("extdata", "series.csv", package = "lagrank"))
+> ers_lagged_test(S$rw)
+ERS-lagged-series unit-root test (calibrated rule), level 0.05
+data: S$rw
+lower tail: ERS ptest, deterministic terms const, lags 0: statistic = 34.3591, p-value = 0.7446
+upper tail: lagged-series statistic (k = 3, p = 1, const) = 7.2094
+  signed root = -2.6850 (sign from the Dickey-Fuller regression with 4 lagged differences), upper-tail p-value = 0.922
+level split: 0.8 lower tail, 0.2 upper tail; combined p-value = 0.9308 (tabulated null laws, no lagged differences)
+decision: unit root not rejected
+> ers_lagged_test(S$ex)
+ERS-lagged-series unit-root test (calibrated rule), level 0.05
+data: S$ex
+lower tail: ERS ptest, deterministic terms const, lags 1: statistic = 81117.0152, p-value >= 0.999
+upper tail: lagged-series statistic (k = 3, p = 1, const) = 39.5584
+  signed root = 6.2895 (sign from the Dickey-Fuller regression with 4 lagged differences), upper-tail p-value <= 0.001
+level split: 0.8 lower tail, 0.2 upper tail; combined p-value = 0.005 (tabulated null laws, no lagged differences)
+decision: unit root rejected in the upper tail (signed lagged-series root)
+> ers_lagged_test(S$ex, rule = "thesis", det = "trend", det_lagged = "const")
+ERS-lagged-series unit-root test (thesis rule), level 0.05
+data: S$ex
+lower tail: ERS ptest, deterministic terms trend, lags 0: statistic = 105247.8765, p-value >= 0.999
+upper tail: lagged-series statistic (k = 3, p = 1, const) = 39.5584
+  fixed, unsigned cutoff 20.09299 (Herranz 2016, Algorithm 1); no stated size
+decision: unit root rejected: lagged-series statistic above the fixed cutoff (signing t-ratio is positive)
+> ers_lagged_test(S$rw[1:60], pvalue = "simulate", nsim = 999, seed = 1)
+ERS-lagged-series unit-root test (calibrated rule), level 0.05
+data: S$rw[1:60]
+lower tail: ERS ptest, deterministic terms const, lags 0: statistic = 46.0409, p-value = 0.897
+upper tail: lagged-series statistic (k = 3, p = 1, const) = 2.9891
+  signed root = -1.7289 (sign from the Dickey-Fuller regression with 4 lagged differences), upper-tail p-value = 0.589
+level split: 0.8 lower tail, 0.2 upper tail; combined p-value = 1 (simulated, 999 Gaussian random walks)
+decision: unit root not rejected
+> ers_test(S$ar, type = "dfgls", det = "trend")
+
+	Elliott-Rothenberg-Stock unit-root test: DF-GLS t-ratio
+
+data:  S$ar
+DF-GLS = -5.4176, lags = 0, p-value = 0.001
+alternative hypothesis: the series is stationary (lower tail)
+
+deterministic terms: trend; observations: 240; p-value <= 0.001 (tabulated null law, no lagged differences)
+critical values (reject below): 10% -2.63, 5% -2.92, 1% -3.48
+> round(unlist(signed_root(S$ex, k = 3, p = 2)[c("statistic", "adf.t", "root")]), 4)
+statistic     adf.t      root 
+  33.9491    5.9534    5.8266 

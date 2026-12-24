@@ -1,0 +1,55 @@
+DF-GLS, lagrank vs urca: 48 cases, max relative difference 2.94e-14
+P-test, urca's variant rebuilt from lagrank's parts vs urca: 48 cases, max relative difference 4.08e-13
+
+P-test, lagrank's own definition against urca's (lag chosen by each in 0..lagmax / 1..lagmax):
+series    det    lagmax  lag(urca) lag(lagrank)      urca   lagrank
+rw        const     0         0           0      34.3591   34.3591
+rw        const     1         1           0      34.1016   34.3591
+rw        const     4         3           0      42.5828   34.3591
+rw        trend     0         0           0      10.7696   10.8816
+rw        trend     1         1           0      10.6889   10.8816
+rw        trend     4         3           0      13.3473   10.8816
+ar        const     0         0           0       0.5214    0.5214
+ar        const     1         1           0       0.5438    0.5214
+ar        const     4         1           0       0.5438    0.5214
+ar        trend     0         0           0       1.9291    1.9210
+ar        trend     1         1           0       2.0119    1.9210
+ar        trend     4         1           0       2.0119    1.9210
+ex        const     0         0           0  114213.9091 114213.9091
+ex        const     1         1           1   81117.0152 81117.0152
+ex        const     4         1           1   81117.0152 81117.0152
+ex        trend     0         0           0  105235.5343 105247.8765
+ex        trend     1         1           1   74740.3928 75232.7926
+ex        trend     4         1           0   74740.3928 105247.8765
+rw2       const     0         0           0      26.4091   26.4091
+rw2       const     1         1           0      27.2654   26.4091
+rw2       const     4         1           0      27.2654   26.4091
+rw2       trend     0         0           0      13.9838   14.0266
+rw2       trend     1         1           0      14.4372   14.0266
+rw2       trend     4         1           0      14.4372   14.0266
+alt       const     0         0           0      16.9048   16.9048
+alt       const     1         1           0      15.7988   16.9048
+alt       const     4         3           0      31.5064   16.9048
+alt       trend     0         0           0      42.9519   42.9739
+alt       trend     1         1           0      40.1418   42.9739
+alt       trend     4         3           0      80.0519   42.9739
+rwar      const     0         0           0     317.7919  317.7919
+rwar      const     1         1           1     121.2857  121.2857
+rwar      const     4         1           1     121.2857  121.2857
+rwar      trend     0         0           0      12.1830   12.4048
+rwar      trend     1         1           1       4.6496    4.4240
+rwar      trend     4         1           1       4.6496    4.4240
+trended   const     0         0           0     174.7595  174.7595
+trended   const     1         1           0     225.5583  174.7595
+trended   const     4         3           3     435.8936  435.8936
+trended   trend     0         0           0       1.6859    1.9210
+trended   trend     1         1           0       2.1759    1.9210
+trended   trend     4         3           0       4.2050    1.9210
+rwdrift   const     0         0           0     242.9782  242.9782
+rwdrift   const     1         1           0     245.4249  242.9782
+rwdrift   const     4         1           0     245.4249  242.9782
+rwdrift   trend     0         0           0      10.5134   10.8816
+rwdrift   trend     1         1           0      10.6193   10.8816
+rwdrift   trend     4         1           0      10.6193   10.8816
+
+DF-GLS, lagrank vs arch: 48 cases, max relative difference 1.50e-13

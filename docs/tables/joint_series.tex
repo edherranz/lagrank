@@ -1,0 +1,20 @@
+\begin{center}\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccccc}
+\toprule
+ & \multicolumn{2}{c}{test rejects} & \multicolumn{2}{c}{affected series flagged} & \multicolumn{2}{c}{a random walk flagged}\\
+Design & joint & upper only & paths & table & paths & table\\
+\midrule
+four random walks & 0.045 & 0.046 & -- & -- & 0.037 & 0.048\\
+four random walks, Student t(3) & 0.040 & 0.044 & -- & -- & 0.032 & 0.053\\
+four random walks, std. dev. doubles & 0.041 & 0.039 & -- & -- & 0.025 & 0.115\\
+\midrule
+series 1 has root 0.80 & 0.839 & 0.038 & 0.684 & 0.806 & 0.029 & 0.041\\
+series 1 has root 0.90 & 0.301 & 0.036 & 0.218 & 0.244 & 0.033 & 0.036\\
+series 1 has root 1.01 & 0.375 & 0.478 & 0.328 & 0.406 & 0.022 & 0.028\\
+series 1 has root 1.02 & 0.929 & 0.936 & 0.910 & 0.931 & 0.030 & 0.053\\
+series 1 has root 1.03 & 0.987 & 0.992 & 0.766 & 0.989 & 0.029 & 0.042\\
+series 1 has root 1.05 & 0.999 & 0.995 & 0.165 & 0.999 & 0.027 & 0.031\\
+series 1 has root 1.10 & 0.970 & 0.581 & 0.001 & 1.000 & 0.026 & 0.034\\
+\bottomrule
+\end{tabular}
+\end{center}

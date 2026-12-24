@@ -1,0 +1,27 @@
+bibentry(bibtype = "Manual",
+  title = "lagrank: Lag-Pair Rank Tests for Unit Roots",
+  author = person("Edward", "Herranz"),
+  year = "2026",
+  note = "R package version 0.8.5.")
+bibentry(bibtype = "PhdThesis",
+  title = "New Unit Root Tests to Decrease Spurious Results with Applications in Finance and Temperature Anomalies",
+  author = person("Edward", "Herranz"),
+  school = "George Mason University",
+  year = "2016")
+bibentry(bibtype = "Unpublished",
+  title = "A unit root as a cointegration rank: the lagged-series test and the squared Dickey-Fuller law",
+  author = person("Edward", "Herranz"),
+  year = "2026",
+  note = "Theory note T1 of the lagrank package, with a Lean 4 proof project.")
+bibentry(bibtype = "Article",
+  title = "Unit root tests",
+  author = person("Edward", "Herranz"),
+  journal = "WIREs Computational Statistics",
+  year = "2017", volume = "9", number = "3", pages = "e1396",
+  doi = "10.1002/wics.1396")
+bibentry(bibtype = "Article",
+  title = "Unit roots in time series with changepoints",
+  author = c(person("Edward", "Herranz"), person("James", "Gentle"), person("George", "Wang")),
+  journal = "International Journal of Statistics and Probability",
+  year = "2017", volume = "6", number = "6", pages = "127--140",
+  doi = "10.5539/ijsp.v6n6p127")

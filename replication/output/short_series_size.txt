@@ -1,0 +1,26 @@
+Lagged-series test (k = 3, p = 1), asymptotic p-values, Gaussian random walks, 10000 series per cell
+det    length   rejected at 5%   at 1%
+none       25            0.077   0.017
+none       30            0.072   0.015
+none       40            0.059   0.013
+none       50            0.055   0.012
+none       75            0.057   0.011
+none      100            0.052   0.011
+none      200            0.054   0.010
+none      500            0.054   0.011
+const      25            0.077   0.017
+const      30            0.073   0.017
+const      40            0.065   0.015
+const      50            0.064   0.013
+const      75            0.055   0.011
+const     100            0.059   0.013
+const     200            0.053   0.010
+const     500            0.051   0.010
+trend      25            0.072   0.012
+trend      30            0.073   0.014
+trend      40            0.073   0.017
+trend      50            0.068   0.015
+trend      75            0.058   0.012
+trend     100            0.059   0.012
+trend     200            0.056   0.012
+trend     500            0.046   0.009

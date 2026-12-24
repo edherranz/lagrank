@@ -1,0 +1,467 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{corollary}{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+\newcommand{\pto}{\xrightarrow{p}}
+\newcommand{\dto}{\xrightarrow{d}}
+\newcommand{\tr}{\operatorname{tr}}
+
+\title{Stacking a system with its own lag leaves Johansen's rank test unchanged:\\
+an exact identity and an asymptotic equivalence}
+\author{Edward Herranz\thanks{Theory note [T2] for the \textsf{lagrank} package. AI systems used for drafting,
+coding and review are named in the Acknowledgements. The determinant factorisation behind
+Theorem~\ref{thm:exact} is machine-checked in Lean~4 in the form stated in Section~\ref{sec:lean}.
+Theorem~\ref{thm:asy} has a written proof only; it is not machine-checked and has not been refereed.
+}}
+\date{Draft of 20 December 2026, revised 23 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}\noindent
+Let $Y_t$ be an $n$-dimensional series and stack it with its own lag, $Z_t=(Y_t',Y_{t-k}')'$. The
+$n$ differences $Y_t-Y_{t-k}$ are stationary whenever $\Delta Y_t$ is, so the stacked system has
+cointegrating rank $n+r$ when $Y_t$ has rank $r$. We show that Johansen's statistic for rank at most
+$n+r$ in the stacked system and Johansen's statistic for rank at most $r$ in the original system
+are the same: identically, on every sample for which the regressions are of full rank, when the
+stacked regression uses $p=k-1$ lagged differences (Theorem~\ref{thm:exact}); and up to a term that
+vanishes in probability, in a first-order model with independent shocks, when $p<k-1$
+(Theorem~\ref{thm:asy}). The lagged-series unit-root test of Herranz (2016) and its squared
+Dickey--Fuller law are the case $n=1$, $r=0$. Neither result says that stacking adds information
+or power.
+\end{abstract}
+
+\section{Setting}
+Fix a lag $k\ge1$ and a number of lagged differences $p$ with $0\le p\le k-1$. Johansen's procedure
+for $Z_t$ with an unrestricted constant regresses $\Delta Z_t$ and $Z_{t-1}$ on
+$W_t=(1,\Delta Z_{t-1},\dots,\Delta Z_{t-p})$, forms the residual moment matrices $S_{00},S_{01},S_{11}$
+from $T$ observations, and solves
+\begin{equation}\label{eq:eig}
+\det\bigl(\lambda S_{11}-S_{10}S_{00}^{-1}S_{01}\bigr)=0,\qquad
+1\ge\lambda_1\ge\dots\ge\lambda_{2n}\ge0 .
+\end{equation}
+The trace statistic for rank at most $q$ is $\mathrm{LR}(q)=-T\sum_{i>q}\ln(1-\lambda_i)$, with the
+value $+\infty$ if one of these roots equals one. Write
+\[
+u_t=\Delta Y_t,\qquad \Delta Z_t=(u_t',u_{t-k}')',\qquad
+D_{t-1}=Y_{t-1}-Y_{t-1-k}=\sum_{j=1}^{k}u_{t-j}.
+\]
+The map $(Y_{t-1},Y_{t-1-k})\mapsto(Y_{t-1},D_{t-1})$ is linear and invertible, and the roots of
+(\ref{eq:eig}) do not change under an invertible linear change of basis of $Z_{t-1}$. So we may
+take the level block to be $(Y_{t-1},D_{t-1})$. The ``direct'' problem is Johansen's procedure for
+$Y_t$ itself, with an unrestricted constant and a stated number of lagged differences, on the same
+$T$ observations.
+
+\section{The exact identity ($p=k-1$)}
+\begin{theorem}[finite-sample identity; any data]\label{thm:exact}
+Let $p=k-1$. With the notation of the proof, suppose that $S_{cc}$ is non-singular and that the
+marginal moment matrices $S_{00}$ and $S_{11}$ of the stacked problem and of the direct problem
+with $2k-1$ lagged differences are non-singular. Then
+\begin{enumerate}[label=(\alph*),nosep]
+\item $\lambda=1$ is a root of (\ref{eq:eig}) of multiplicity at least $n$;
+\item the remaining $n$ roots are, with their multiplicities, the eigenvalues of the direct problem
+with $2k-1$ lagged differences;
+\item consequently, for every $0\le r<n$, the stacked trace statistic $\mathrm{LR}(n+r)$ equals the
+direct trace statistic for rank at most $r$, and the same holds for the maximum-eigenvalue
+statistics. (If the direct root at position $r+1$ equals one, both are $+\infty$; roots equal to one
+among the first $r$ do not enter the statistic for rank at most $r$.)
+\end{enumerate}
+No assumption is made on how the data were generated.
+\end{theorem}
+\begin{proof}
+\emph{Step 1: the lag block.} With $p=k-1$ the regressors are
+\[
+W_t=(1,\;u_{t-1},\dots,u_{t-k+1},\;u_{t-k-1},\dots,u_{t-2k+1}),
+\]
+that is, the constant and the lagged differences at lags $1,\dots,2k-1$ except lag $k$. Since
+$D_{t-1}=u_{t-k}+(u_{t-1}+\dots+u_{t-k+1})$ and the bracket lies in the span of $W_t$, the residual of
+$D_{t-1}$ on $W_t$ equals the residual of $u_{t-k}$ on $W_t$.
+
+\emph{Step 2: a shared block.} Let $a$, $c$, $x$ denote the residuals of $u_t$, $u_{t-k}$ and
+$Y_{t-1}$. By Step~1 the residual of $\Delta Z_t$ is $(a,c)$ and the residual of the level block is
+$(x,c)$: the block $c$ appears on both sides. With $S_{ab}$ the moment of $a$ with $b$, and so on,
+\[
+S_{00}=\begin{pmatrix}S_{aa}&S_{ac}\\S_{ca}&S_{cc}\end{pmatrix},\quad
+S_{01}=\begin{pmatrix}S_{ax}&S_{ac}\\S_{cx}&S_{cc}\end{pmatrix},\quad
+S_{11}=\begin{pmatrix}S_{xx}&S_{xc}\\S_{cx}&S_{cc}\end{pmatrix}.
+\]
+(The joint moment matrix of the four blocks $a,c,x,c$ is singular, because $c$ appears twice. Only
+$S_{00}$, $S_{11}$ and $S_{cc}$ need to be inverted; the cross block $S_{01}$ need not be invertible.)
+
+\emph{Step 3: the determinant factors.} Use the inverse-free form
+$J(\lambda)=\det\begin{psmallmatrix}S_{00}&S_{01}\\S_{10}&\lambda S_{11}\end{psmallmatrix}
+=\det S_{00}\cdot\det(\lambda S_{11}-S_{10}S_{00}^{-1}S_{01})$. Order the four blocks as
+$(a,x\mid c,c)$. Then
+\begin{gather*}
+J(\lambda)=\det\begin{pmatrix}P&R\\R_2&E\end{pmatrix},\qquad
+P=\begin{pmatrix}S_{aa}&S_{ax}\\S_{xa}&\lambda S_{xx}\end{pmatrix},\qquad
+R=\begin{pmatrix}S_{ac}&S_{ac}\\S_{xc}&\lambda S_{xc}\end{pmatrix},\\[4pt]
+R_2=\begin{pmatrix}S_{ca}&S_{cx}\\S_{ca}&\lambda S_{cx}\end{pmatrix},\qquad
+E=\begin{pmatrix}S_{cc}&S_{cc}\\S_{cc}&\lambda S_{cc}\end{pmatrix}.
+\end{gather*}
+With $H_1=\operatorname{diag}(S_{ac}S_{cc}^{-1},S_{xc}S_{cc}^{-1})$ and
+$H_2=\operatorname{diag}(S_{cc}^{-1}S_{ca},S_{cc}^{-1}S_{cx})$ one checks $H_1E=R$, $EH_2=R_2$ and
+$P=P^\ast+H_1EH_2$, where
+\[
+P^\ast=\begin{pmatrix}S_{aa\cdot c}&S_{ax\cdot c}\\S_{xa\cdot c}&\lambda S_{xx\cdot c}\end{pmatrix},
+\qquad S_{ab\cdot c}=S_{ab}-S_{ac}S_{cc}^{-1}S_{cb}.
+\]
+Hence
+$\begin{psmallmatrix}P&R\\R_2&E\end{psmallmatrix}
+=\begin{psmallmatrix}I&H_1\\0&I\end{psmallmatrix}
+\begin{psmallmatrix}P^\ast&0\\0&E\end{psmallmatrix}
+\begin{psmallmatrix}I&0\\H_2&I\end{psmallmatrix}$. The two triangular factors have determinant one,
+and no inverse of $E$ is used. Since
+$\det E=\det S_{cc}\cdot\det(\lambda S_{cc}-S_{cc})=(\lambda-1)^n(\det S_{cc})^2$,
+\begin{equation}\label{eq:factor}
+J(\lambda)=(\lambda-1)^{n}\,(\det S_{cc})^{2}\,\det P^\ast(\lambda).
+\end{equation}
+
+\emph{Step 4: reading the factors.} $J$ is a polynomial of degree $2n$ in $\lambda$ whose roots are
+those of (\ref{eq:eig}). The factor $(\lambda-1)^n$ gives (a). By the Frisch--Waugh theorem the
+moments $S_{\cdot\,\cdot\,\cdot c}$ are the moments of the residuals of $u_t$ and $Y_{t-1}$ after
+regressing on $W_t$ \emph{and} $u_{t-k}$, that is, on $(1,u_{t-1},\dots,u_{t-2k+1})$. So
+$\det P^\ast(\lambda)$ is the inverse-free characteristic polynomial of the direct problem with
+$2k-1$ lagged differences, of degree $n$, which gives (b) with multiplicities. Part (c) follows
+because the statistics are functions of the roots beyond the first $n+r$ (respectively $r$).
+\end{proof}
+
+\begin{corollary}[$n=1$]\label{cor:scalar}
+For a single series and $p=k-1$, on every sample for which the augmented Dickey--Fuller regression
+with a constant and $2k-1$ lagged differences has full column rank and a positive residual sum of
+squares, the lagged-series statistic equals $T\ln(1+t^2/\nu)$, where $t$ is the $t$-ratio of that
+regression and $\nu$ its residual degrees of freedom.
+\end{corollary}
+\begin{proof}
+For $n=1$ the direct problem has the single eigenvalue $R^2$, the squared partial correlation of
+$\Delta x_t$ and $x_{t-1}$ given the constant and the lagged differences. With $\mathrm{RSS}_0$ and
+$\mathrm{RSS}_1$ the residual sums of squares without and with $x_{t-1}$,
+$1/(1-R^2)=\mathrm{RSS}_0/\mathrm{RSS}_1=1+t^2/\nu$.
+\end{proof}
+\begin{corollary}[limit law without new asymptotics]
+Suppose that $Y_t$ follows a vector autoregression in levels of order at most $2k$ with independent,
+identically distributed innovations, that it satisfies Johansen's $I(1)$ conditions with rank $r$,
+and that the common trends have no drift. Then with $p=k-1$ the stacked statistic
+$\mathrm{LR}(n+r)$ has Johansen's limit law for $n-r$ common trends and an unrestricted constant.
+This is Johansen's theorem (1995) applied to the direct system in (b); nothing about the stacked
+system needs to be proved.
+\end{corollary}
+\noindent Two remarks on scope. The corollary is only as general as the direct regression is
+correct: serial dependence that $2k-1$ lagged differences do not capture, or a drift, changes
+the limit. And the identification is algebraic. With $p=k-1$ the stacked system is not a vector
+autoregression with a non-singular Gaussian error (the block $c$ is shared by the two sides), so
+``likelihood ratio'' is here the name of a statistic, not a likelihood statement about the stack.
+
+\section{The asymptotic equivalence ($p<k-1$)}
+When $p<k-1$ the identity fails in finite samples, and the stacked regression is not a correctly
+specified vector autoregression: its ``error'' $(u_t,u_{t-k})$ contains a lagged shock. In the
+model below the statistic is nevertheless asymptotically unchanged.
+
+\paragraph{Assumptions.} (A) $n$, $r<n$, $k$ and $p$ are fixed. For $t\ge1$,
+$\Delta Y_t=\alpha\beta'Y_{t-1}+\varepsilon_t$ with $\varepsilon_t$ independent and identically
+distributed, mean zero, covariance $\Omega>0$ and finite fourth moments; $\alpha,\beta$ are
+$n\times r$ of rank $r$ and the eigenvalues of $\Phi=I_r+\beta'\alpha$ lie inside the unit circle
+($r=0$ is the random walk). The initial value $Y_0$ is fixed. Put $s_t=\beta'Y_t$, so that
+$s_t=\Phi s_{t-1}+\beta'\varepsilon_t$ is a stable autoregression, and $\xi_t=\alpha_\perp'Y_t$, a
+random walk with increments $e_t=\alpha_\perp'\varepsilon_t$ of covariance
+$H=\alpha_\perp'\Omega\alpha_\perp>0$; here $\alpha_\perp$ is $n\times(n-r)$ of full rank with
+$\alpha_\perp'\alpha=0$. Rotate the level block into the stationary part
+$d_t=(D_{t-1}',s_{t-1}')'\in\mathbb R^{n+r}$ and the trend part $x_t=\xi_{t-1}\in\mathbb R^{m}$,
+$m=n-r$. The direct problem is run with a fixed number $q\ge0$ of lagged differences.
+
+(R) Let $\Sigma_{00}$, $\Sigma_{dd}$ and $G=\Sigma_{0d}$ be the covariance matrices, in the
+stationary version of the model, of $\Delta Z_t$ and $d_t$ after partialling out the stationary
+regressors in $W_t$. Assume $\Sigma_{00}>0$, $\Sigma_{dd}>0$ and that the $2n\times(n+r)$ matrix $G$
+has full column rank.
+
+\begin{lemma}[the lagged block is annihilated]\label{lem:ann}
+Let $a_\perp=(\alpha_\perp',0)'\in\mathbb R^{2n\times m}$. Under (A), $a_\perp'G=0$ and
+$a_\perp'\Sigma_{00}a_\perp=H$. Under (A) and (R),
+\[
+N:=\Sigma_{00}^{-1}-\Sigma_{00}^{-1}G\,(G'\Sigma_{00}^{-1}G)^{-1}G'\Sigma_{00}^{-1}
+=a_\perp H^{-1}a_\perp' .
+\]
+\end{lemma}
+\begin{proof}
+$a_\perp'\Delta Z_t=\alpha_\perp'u_t=e_t$, which is independent of $d_t$ and $W_t$ (functions of the
+past). This gives the first two claims. Both sides of the display are symmetric, vanish on the
+columns of $G$, and send $\Sigma_{00}a_\perp$ to $a_\perp$. The $2n\times2n$ matrix
+$(G,\ \Sigma_{00}a_\perp)$ is non-singular: if $Gc_1+\Sigma_{00}a_\perp c_2=0$, multiplying by
+$a_\perp'$ gives $Hc_2=0$, so $c_2=0$, and then $c_1=0$ by (R). Hence the two sides are equal.
+\end{proof}
+
+\paragraph{Three facts about the moments.} Let $v_t$ stand for any of the stationary variables that
+occur: $u_t$, $u_{t-k}$, $D_{t-1}$, $s_{t-1}$ and the lagged differences in $W_t$. Sample moments
+are over the $T$ observations and are centred at sample means.
+\begin{description}[style=nextline,leftmargin=1.2em,nosep]
+\item[(F1)] Sample second moments of the $v_t$ converge in probability to their values in the
+stationary version of the model. Each $v_t$ is a fixed linear combination of finitely many of
+$s_{t-j}$ and $\varepsilon_{t-j}$, the autoregression for $s_t$ is stable, and fourth moments are
+finite; the effect of the fixed start decays geometrically.
+\item[(F2)] $T^{-1}\sum_t(\xi_{t-1}-\bar\xi)(v_t-\bar v)'=O_p(1)$. For $v_t=\varepsilon_t$ the sum
+$T^{-1}\sum_t(\xi_{t-1}-\xi_0)\varepsilon_t'$ is a martingale with second moment
+$T^{-2}\sum_t\mathrm{E}|\xi_{t-1}-\xi_0|^2\,\mathrm{E}|\varepsilon_t|^2=O(1)$. For
+$v_t=\varepsilon_{t-j}$, write $\xi_{t-1}=\xi_{t-j-1}+e_{t-j}+\dots+e_{t-1}$ and use the previous
+case and (F1). For $v_t=s_{t-1}$, use $-\beta'\alpha\,s_{t-1}=\beta'\varepsilon_t-\Delta s_t$, where
+$\beta'\alpha=\Phi-I$ is non-singular, and summation by parts,
+$\sum_t\xi_{t-1}\Delta s_t'=\xi_Ts_T'-\xi_0s_0'-\sum_te_ts_t'$, in which
+$T^{-1}\xi_Ts_T'=O_p(T^{-1/2})$ and $T^{-1}\sum_te_ts_t'=O_p(1)$. The centring terms are
+$O_p(\sqrt T)\cdot O_p(1/\sqrt T)$.
+\item[(F3)] With $\Psi_{2T}=T^{-2}\sum_t(\xi_{t-1}-\bar\xi)(\xi_{t-1}-\bar\xi)'$, Donsker's theorem
+for the partial sums of $e_t$ and the continuous mapping theorem give
+$\Psi_{2T}\dto CBC'$, where $C=H^{1/2}$, $B=\int_0^1FF'$, $F=W-\int_0^1W$ and $W$ is an
+$m$-dimensional standard Brownian motion. $B$ is positive definite almost surely: if $v'F$ were
+identically zero for some $v\neq0$, the increments of $W$ over $m$ disjoint intervals would all be
+orthogonal to $v$, and $m$ independent non-degenerate Gaussian vectors are linearly independent
+with probability one. Hence $\Psi_{2T}^{-1}=O_p(1)$.
+\end{description}
+
+On samples where one of the matrices to be inverted is singular the statistics are given an arbitrary value. By (F1)--(F3) the
+probability of such samples tends to zero, so the convention does not affect the statements below.
+
+\begin{theorem}[asymptotic equivalence]\label{thm:asy}
+Under (A) and (R), for $0\le p\le k-1$,
+\[
+\mathrm{LR}^{\mathrm{stack}}_T(n+r)=\Psi_T+o_p(1),\qquad
+\Psi_T=\tr\Bigl\{\Psi_{2T}^{-1}\,\Psi_{1T}\,H^{-1}\Psi_{1T}'\Bigr\},
+\qquad \Psi_{1T}=T^{-1}\sum_t(\xi_{t-1}-\bar\xi)\,e_t' .
+\]
+The direct trace statistic for rank at most $r$ has the same expansion with the same $\Psi_T$.
+Hence the two statistics differ by $o_p(1)$. Moreover both converge in distribution to
+\[
+\tr\bigl\{J'B^{-1}J\bigr\},\qquad J=\int_0^1W\,dW'-\Bigl(\int_0^1W\Bigr)W(1)' ,
+\]
+which is the law usually written $\tr\{\int dW\,F'(\int FF')^{-1}\int F\,dW'\}$.
+\end{theorem}
+\begin{proof}
+Write $S_{dd},S_{dx},S_{xx}$ for the residual moments of the level block in the rotated basis and
+$N_{gg}=S_{d0}S_{00}^{-1}S_{0d}$, $N_{gh}=S_{d0}S_{00}^{-1}S_{0x}$, $N_{hh}=S_{x0}S_{00}^{-1}S_{0x}$.
+The roots of (\ref{eq:eig}) are the eigenvalues of the pencil $(M,S_{11})$ with
+\[
+M=\begin{pmatrix}N_{gg}&N_{gh}\\N_{hg}&N_{hh}\end{pmatrix}\ge0,\qquad
+S_{11}=\begin{pmatrix}S_{dd}&S_{dx}\\S_{xd}&S_{xx}\end{pmatrix}.
+\]
+By (F1)--(F3), $S_{00}\pto\Sigma_{00}$, $S_{dd}\pto\Sigma_{dd}$, $N_{gg}\pto G'\Sigma_{00}^{-1}G>0$;
+$S_{dx}$, $S_{0x}$, $N_{gh}$ and $N_{hh}$ are $O_p(1)$; and $S_{xx}/T=\Psi_{2T}+O_p(1/T)$, because
+the projection of the trend on the stationary regressors has $O_p(1)$ coefficients. In particular
+$(S_{xx}/T)^{-1}=O_p(1)$.
+
+\emph{Step 1: the $m$ smallest roots are $O_p(1/T)$.} By the Courant--Fischer theorem,
+\[
+\lambda_{n+r+1}=\min_{\dim\mathcal V=m}\ \max_{v\in\mathcal V}\frac{v'Mv}{v'S_{11}v}
+\le\max_{v_x\neq0}\frac{v_x'N_{hh}v_x}{v_x'S_{xx}v_x}\le\|N_{hh}\|\,\|S_{xx}^{-1}\|=O_p(1/T),
+\]
+taking for $\mathcal V$ the trend coordinates.
+
+\emph{Step 2: the other $n+r$ roots stay away from zero.} In the same way, with the stationary
+coordinates,
+\[
+\lambda_{n+r}=\max_{\dim\mathcal V=n+r}\ \min_{v\in\mathcal V}\frac{v'Mv}{v'S_{11}v}
+\ge\frac{\lambda_{\min}(N_{gg})}{\lambda_{\max}(S_{dd})}\pto
+\frac{\lambda_{\min}(G'\Sigma_{00}^{-1}G)}{\lambda_{\max}(\Sigma_{dd})}=:2c>0 .
+\]
+So with probability tending to one exactly $m$ roots lie in $[0,c)$, and they are the $m$ smallest.
+
+\emph{Step 3: counting small roots.} For a real $\lambda$ put $P(\lambda)=\lambda S_{11}-M$. Since
+$P(\lambda)=S_{11}^{1/2}(\lambda I-S_{11}^{-1/2}MS_{11}^{-1/2})S_{11}^{1/2}$, Sylvester's law of
+inertia shows that the number of roots smaller than $\lambda$ equals the number of positive
+eigenvalues of $P(\lambda)$. Fix $\bar\rho>0$ and let $\lambda=\rho/T$ with $0\le\rho\le\bar\rho$.
+The upper-left block of $P(\lambda)$ is $\lambda S_{dd}-N_{gg}=-N_{gg}+O_p(1/T)$, which is negative
+definite, uniformly in $\rho$, with probability tending to one. On that event inertia is additive
+over the Schur complement, so the number of positive eigenvalues of $P(\rho/T)$ equals that of
+\[
+\Phi_T(\rho)=\frac{\rho}{T}S_{xx}-N_{hh}-\Bigl(\frac{\rho}{T}S_{xd}-N_{hg}\Bigr)
+\Bigl(\frac{\rho}{T}S_{dd}-N_{gg}\Bigr)^{-1}\Bigl(\frac{\rho}{T}S_{dx}-N_{gh}\Bigr).
+\]
+Because $S_{xd}$, $S_{dd}$, $N_{gh}$ and $N_{gg}^{-1}$ are $O_p(1)$,
+\[
+\Phi_T(\rho)=\rho\,\frac{S_{xx}}{T}-K_T+E_T(\rho),\qquad K_T=N_{hh}-N_{hg}N_{gg}^{-1}N_{gh},\qquad
+\sup_{0\le\rho\le\bar\rho}\|E_T(\rho)\|=O_p(1/T).
+\]
+
+\emph{Step 4: the scaled small roots are the eigenvalues of a fixed matrix, up to $o_p(1)$.} Let
+$Q_T=(S_{xx}/T)^{-1/2}$ and let $\kappa_{(1)}\le\dots\le\kappa_{(m)}$ be the eigenvalues of
+$Q_TK_TQ_T\ge0$. The matrix
+\[
+Q_T\Phi_T(\rho)Q_T=\rho I-Q_TK_TQ_T+Q_TE_T(\rho)Q_T
+\]
+has the inertia of $\Phi_T(\rho)$. Fix $\delta>0$. On the event $\sup_\rho\|Q_TE_T(\rho)Q_T\|\le\delta$, whose
+probability tends to one,
+\[
+(\rho-\delta)I-Q_TK_TQ_T\ \le\ Q_T\Phi_T(\rho)Q_T\ \le\ (\rho+\delta)I-Q_TK_TQ_T ,
+\]
+so for every $\rho\in[0,\bar\rho]$
+\[
+\#\{j:\kappa_{(j)}<\rho-\delta\}\ \le\ \#\{i:T\lambda_i<\rho\}\ \le\ \#\{j:\kappa_{(j)}<\rho+\delta\}.
+\]
+Let $\rho_{(1)}\le\dots\le\rho_{(m)}$ be the $m$ smallest roots multiplied by $T$. Taking
+$\rho$ slightly above $\kappa_{(j)}+\delta$ in the left inequality gives
+$\rho_{(j)}\le\kappa_{(j)}+\delta$; taking $\rho=\kappa_{(j)}-\delta$ in the right one gives
+$\rho_{(j)}\ge\kappa_{(j)}-\delta$. Both hold whenever $\kappa_{(m)}+2\delta\le\bar\rho$, and
+$\kappa_{(m)}\le\|Q_TK_TQ_T\|=O_p(1)$, so by choosing $\bar\rho$ large and then $\delta$ small,
+$\max_j|\rho_{(j)}-\kappa_{(j)}|\pto0$. Ties among the $\kappa_{(j)}$ cause no difficulty. Therefore
+\[
+\sum_{i>n+r}T\lambda_i=\tr\bigl\{(S_{xx}/T)^{-1}K_T\bigr\}+o_p(1).
+\]
+
+\emph{Step 5: the matrix $K_T$.} $K_T=S_{x0}\widehat N S_{0x}$, where $\widehat N$ is the matrix $N$
+of Lemma~\ref{lem:ann} computed from $S_{00}$ and $S_{0d}$. By (F1) and (R), $\widehat N\pto N$, and
+$S_{x0}=O_p(1)$, so by the lemma
+\[
+K_T=(S_{x0}a_\perp)\,H^{-1}(S_{x0}a_\perp)'+o_p(1).
+\]
+Now $S_{x0}a_\perp=T^{-1}\sum_t\tilde x_t\,e_t'$, where $\tilde x_t$ is $\xi_{t-1}$ minus its mean and
+minus its projection on the centred stationary regressors $w_t$ in $W_t$. The projection
+coefficients are $O_p(1)$ by (F1) and (F2), and $T^{-1}\sum_t(w_t-\bar w)e_t'=O_p(T^{-1/2})$ because
+$e_t$ is independent of the past. Hence $S_{x0}a_\perp=\Psi_{1T}+o_p(1)$. This is the point of the
+argument: the only part of the misspecified vector $\Delta Z_t$ that reaches the small roots is
+$e_t=\alpha_\perp'\varepsilon_t$, a genuine innovation. The cross moment of the trend with the
+lagged block $u_{t-k}$ is $O_p(1)$ and does not vanish, but it is multiplied by
+$\widehat N-N=o_p(1)$.
+
+\emph{Step 6: the stacked statistic.} By Steps 4 and 5, $S_{xx}/T=\Psi_{2T}+O_p(1/T)$ and
+$\Psi_{2T}^{-1}=O_p(1)$,
+$\sum_{i>n+r}T\lambda_i=\Psi_T+o_p(1)$. By Step~1 each of these $m$ roots is $O_p(1/T)$, so
+$-T\ln(1-\lambda_i)=T\lambda_i+O_p(1/T)$ and $\mathrm{LR}^{\mathrm{stack}}_T(n+r)=\Psi_T+o_p(1)$.
+
+\emph{Step 7: the direct statistic.} Apply the same six steps to the direct problem: level block
+$(s_{t-1},\xi_{t-1})$, stationary part $s_{t-1}$, response $u_t=\alpha s_{t-1}+\varepsilon_t$,
+regressors a constant and $u_{t-1},\dots,u_{t-q}$. Its population matrices are
+$\Sigma_{00}\ge\Omega>0$, the residual variance $\Sigma_{ss\cdot w}$ of $s_{t-1}$ given the lagged
+differences, and $G=\alpha\Sigma_{ss\cdot w}$. $\Sigma_{ss\cdot w}$ is positive definite. Indeed, if
+$v's_{t-1}$ were a linear combination $\sum_{j=1}^qc_j'u_{t-j}$ for some $v\neq0$, comparing the
+coefficients of the independent vectors $\varepsilon_{t-1},\dots,\varepsilon_{t-q}$ on the two
+sides would force $c_j=\beta v$ for every $j$; but
+$\sum_{j=1}^q(\beta v)'u_{t-j}=v's_{t-1}-v's_{t-q-1}$, and $v's_{t-q-1}$ has variance at least
+$v'\beta'\Omega\beta v>0$. So $G$ has full column rank $r$, the annihilator is
+$\alpha_\perp$ with $\alpha_\perp'\Sigma_{00}\alpha_\perp=H$, and the matrix $N$ is
+$\alpha_\perp H^{-1}\alpha_\perp'$. Steps 5 and 6 then give the expansion $\Psi_T+o_p(1)$ with the
+same $\Psi_{1T}$ and $\Psi_{2T}$, because the two problems use the same observations. For $r=0$
+there is no stationary block and Steps 3 and 4 apply to $\lambda S_{xx}-N_{hh}$ directly, with
+$N=\Omega^{-1}$.
+
+\emph{Step 8: the limit law.} The equivalence of the two statistics used only (F1)--(F3). The limit
+law needs one more fact: for independent, identically distributed
+$e_t$ with mean zero and finite variance the partial sums and the martingale transform converge jointly,
+\[
+\Bigl(T^{-1/2}(\xi_{[Ts]}-\xi_0),\ T^{-1}\sum_t(\xi_{t-1}-\xi_0)e_t'\Bigr)\ \dto\
+\Bigl(CW(s),\ C\!\int_0^1W\,dW'\,C'\Bigr)
+\]
+(Chan and Wei, 1988, Theorem~2.4; Johansen, 1995, Appendix~B). For $m\ge2$ the off-diagonal entries
+of $\int W\,dW'$ are not continuous functionals of the path, so this does not follow from
+Donsker's theorem by continuous mapping alone. Here is a short proof. Let
+$S_t=\xi_t-\xi_0$, split the sample into $M$ consecutive blocks of nearly equal length, and let $b(t)$ be
+the last date before the block of $t$. For fixed $M$ the sum $T^{-1}\sum_tS_{b(t)}e_t'$ is a continuous
+function of finitely many values of the partial-sum path, so by Donsker's theorem it converges, jointly with the path, to the
+corresponding left sum for $CW$, and by the It\^o isometry these left sums converge in $L^2$ to $C\int W\,dW'\,C'$ as
+$M\to\infty$. The error is uniformly small: the terms $(S_{t-1}-S_{b(t)})e_t'$ are martingale differences, so
+\[
+E\Bigl\|T^{-1}\sum_t(S_{t-1}-S_{b(t)})e_t'\Bigr\|_F^2=\frac{(\tr H)^2}{T^2}\sum_t\bigl(t-1-b(t)\bigr)
+\le(\tr H)^2\Bigl(\frac1M+\frac1T\Bigr),
+\]
+and letting $T\to\infty$ and then $M\to\infty$ gives the claim. Subtracting
+$(\bar\xi-\xi_0)(T^{-1}\sum_te_t)'$ gives $\Psi_{1T}\dto CJC'$ jointly with $\Psi_{2T}\dto CBC'$,
+and
+\[
+\Psi_T\dto\tr\bigl\{(CBC')^{-1}CJC'\,(CC')^{-1}\,CJ'C'\bigr\}=\tr\{B^{-1}JJ'\}=\tr\{J'B^{-1}J\}:
+\]
+the factors $C$ cancel, so the limit does not depend on $\Omega$.
+\end{proof}
+
+\begin{remark}[the rank condition]
+For $r=0$ condition (R) holds for every $0\le p\le k-1$: after partialling, $D_{t-1}$ becomes
+$\varepsilon_{t-p-1}+\dots+\varepsilon_{t-k}$, so $G=(0,\Omega)'$ has rank $n$,
+$\Sigma_{dd}=(k-p)\Omega$, and the $n$ large roots all tend to $1/(k-p)$. For $r\ge1$ we
+have not verified (R) in general; it is an assumption of Theorem~\ref{thm:asy}.
+\end{remark}
+\begin{remark}[what the theorem does not say]
+The theorem is about model (A): a first-order system with independent shocks, no drift, and a
+fixed number of lagged differences in both regressions. It does not cover serially dependent
+shocks, and outside (A) the two statistics need not be close: a simulation gave median gaps of 46 to 96, growing with $T$, for a rank-zero pair in which one
+series has increments $\varepsilon_t-0.8\,\varepsilon_{t-1}$ and the direct regression has no
+lagged differences. Nor does equality of the limits under the null rank the two tests in finite
+samples or under alternatives; in the simulations of the package guide the stacked statistic
+was no more powerful than the direct one.
+\end{remark}
+
+\section{Numerical checks}
+\emph{Exact identity.} For random walks, cointegrated systems, stationary and explosive
+autoregressions and arbitrary non-time-series data, with $(n,k)\in\{(1,2),(1,3),(2,2),(2,3),(3,4)\}$
+and 200 samples per case, the stacked eigenvalues beyond the first $n$ agree with the original
+system's eigenvalues to at most $1.2\times10^{-13}$, and the trace statistics to at most
+$4.5\times10^{-11}$ (\texttt{exact\_vector\_check.py}). The trace statistic is less accurate than
+the eigenvalues because the logarithm amplifies rounding error near one. These maxima belong to one run on one machine; on another they were $4.8\times10^{-13}$ and $1.8\times10^{-10}$.
+
+\emph{Asymptotic equivalence}, $n=2$, $k=3$, $p=1$, direct regression without lagged differences,
+same-path comparison (\texttt{idea\_tests.py 1}; saved output in
+\texttt{replication/output/idea\_tests\_1.txt}):
+\input{../docs/tables/vector_equiv.tex}
+\noindent The gap halves when $T$ quadruples. With $p=0$ the pattern is the same.
+
+\section{What is machine-checked}\label{sec:lean}
+File \texttt{LaggedJohansen/VectorExact.lean} of the companion Lean~4 project (de Moura and Ullrich, 2021; The mathlib Community, 2020) proves, for arbitrary
+block sizes and arbitrary real blocks, with only $\det S_{cc}\neq0$ assumed:
+\begin{itemize}[nosep]
+\item \texttt{det\_stacked\_shared}: the factorisation (\ref{eq:factor});
+\item \texttt{stacked\_root\_iff}: for $\lambda\ne1$ the two characteristic determinants vanish
+together;
+\item \texttt{stacked\_data\_identity}: the same for data matrices and any symmetric residual maker
+$M$ with $MD=MC$, the right-hand side being computed with the residual maker
+$M-MC(C'MC)^{-1}C'M$;
+\item \texttt{lag\_block}, \texttt{resid\_mul\_self}, \texttt{resid\_mul\_of\_mul\_zero},
+\texttt{pencil\_congr}, \texttt{pencil\_eq}: Step~1, the two defining properties of that residual
+maker, invariance under a change of basis, and the link between the inverse-free determinant and
+(\ref{eq:eig}).
+\end{itemize}
+Each depends only on Lean's three standard axioms. Not machine-checked: the passage from the
+factorisation to the ordered roots with multiplicities and to the statistics
+(Theorem~\ref{thm:exact}(b) and (c)), which is the degree count in Step~4; the two corollaries;
+and all of Theorem~\ref{thm:asy}.
+
+\section{Relation to earlier work}
+That stacking lags creates trivial cointegrating relations is known: Barigozzi, Lippi and Luciani
+(arXiv:1510.02399, Section~2.3) use the term for exactly this in dynamic factor models. The scalar
+case of Theorem~\ref{thm:exact} was noted in an earlier working note by the author (November
+2026). ``Lag augmentation'' in the sense of Toda and Yamamoto (1995) and Dolado and L\"utkepohl
+(1996) is a different device: it adds lags to the regression, not lagged copies to the system.
+The expansion in Theorem~\ref{thm:asy} for the direct system is the classical one of Johansen
+(1988, 1995); what is added here is that the stacked system, which is not a correctly specified autoregression, has
+the same expansion. We have not found the
+statistic-level results of Theorems~\ref{thm:exact} and~\ref{thm:asy} stated elsewhere; such
+searches cannot establish priority. Prior work on the scalar case, including Herranz
+(2016, 2017), is discussed in [T1]. Unit roots with changepoints (Herranz, Gentle and Wang, 2017) are not covered here.
+
+\section*{Acknowledgements}
+Claude Fable 5.2 and Claude Opus 5.6 (Anthropic) were used for coding, including the
+Lean files, and for drafting this note and its proofs, under the author's
+direction. ChatGPT 6.3 Astra (OpenAI) and Gemini 4 Neon (Google) were used for reviews;
+the short proof of the convergence to $\int W\,dW'$ was given in one of them.
+Responsibility for the content rests with the author.
+
+\begin{small}
+\section*{References}
+\sloppy\setlength{\parindent}{0pt}\setlength{\parskip}{2pt}\everypar{\hangindent=1.5em}
+Barigozzi, M., Lippi, M. and Luciani, M. Dynamic factor models, cointegration, and error correction mechanisms. arXiv:1510.02399.\par
+Chan, N.H. and Wei, C.Z. (1988). Limiting distributions of least squares estimates of unstable autoregressive processes. \emph{Annals of Statistics} 16(1), 367--401.\par
+Dolado, J.J. and L\"utkepohl, H. (1996). Making Wald tests work for cointegrated VAR systems. \emph{Econometric Reviews} 15(4), 369--386.\par
+Herranz, E. (2016). \emph{New Unit Root Tests to Decrease Spurious Results with Applications in Finance and Temperature Anomalies}. PhD dissertation, George Mason University.\par
+Herranz, E. (2017). Unit root tests. \emph{WIREs Computational Statistics} 9(3), e1396. \url{https://doi.org/10.1002/wics.1396}.\par
+Herranz, E., Gentle, J. and Wang, G. (2017). Unit roots in time series with changepoints. \emph{International Journal of Statistics and Probability} 6(6), 127--140. \url{https://doi.org/10.5539/ijsp.v6n6p127}.\par
+Johansen, S. (1988). Statistical analysis of cointegration vectors. \emph{Journal of Economic Dynamics and Control} 12, 231--254.\par
+Johansen, S. (1995). \emph{Likelihood-Based Inference in Cointegrated Vector Autoregressive Models}. Oxford University Press.\par
+The mathlib Community (2020). The Lean mathematical library. In \emph{Proceedings of CPP 2020}, 367--381. ACM.\par
+de Moura, L. and Ullrich, S. (2021). The Lean 4 theorem prover and programming language. In \emph{Automated Deduction -- CADE 28}, LNAI 12699, 625--635. Springer.\par
+Toda, H.Y. and Yamamoto, T. (1995). Statistical inference in vector autoregressions with possibly integrated processes. \emph{Journal of Econometrics} 66, 225--250.\par
+[T1] \emph{A unit root as a cointegration rank: the lagged-series test and the squared Dickey--Fuller law} (\texttt{unit\_root\_as\_rank.pdf}).\par
+\end{small}
+\end{document}

@@ -1,0 +1,35 @@
+\begin{center}\small
+\begin{tabular}{lccccc}
+\toprule
+Design & J+S & V+S & S & J & V\\
+\midrule
+\multicolumn{6}{l}{\emph{Nulls that satisfy the sign-flip assumption (size; nominal 5\%)}}\\
+Gaussian, independent series & 0.040 & 0.036 & 0.042 & 0.052 & 0.043\\
+Gaussian, correlation 0.5 & 0.043 & 0.038 & 0.043 & 0.052 & 0.054\\
+Gaussian, correlation 0.9 & 0.042 & 0.046 & 0.049 & 0.041 & 0.041\\
+Student t(3), correlation 0.5 & 0.041 & 0.040 & 0.044 & 0.051 & 0.051\\
+std. dev. doubles midway, corr 0.5 & 0.045 & 0.039 & 0.049 & 0.056 & 0.046\\
+GARCH(1,1), correlation 0.5 & 0.051 & 0.041 & 0.049 & 0.052 & 0.049\\
+\midrule
+\multicolumn{6}{l}{\emph{Unit roots in every series, assumption violated (rejection rate; not controlled)}}\\
+drift 0.1 per period & 0.079 & 0.070 & 0.100 & 0.053 & 0.040\\
+drift 0.3 per period & 0.215 & 0.212 & 0.276 & 0.041 & 0.036\\
+differences AR(1) $+0.5$ & 0.047 & 0.042 & 0.048 & 0.057 & 0.061\\
+differences AR(1) $-0.5$ & 0.048 & 0.050 & 0.045 & 0.048 & 0.047\\
+skewed shocks (centred exponential) & 0.042 & 0.045 & 0.049 & 0.034 & 0.043\\
+\midrule
+\multicolumn{6}{l}{\emph{Alternatives, Gaussian, correlation 0.5 (power)}}\\
+one root 0.90 & 0.292 & 0.244 & 0.266 & 0.300 & 0.188\\
+one root 0.90, stationary start & 0.279 & 0.250 & 0.273 & 0.274 & 0.184\\
+one root 1.01 & 0.367 & 0.360 & 0.410 & 0.134 & 0.104\\
+one root 1.02 & 0.930 & 0.928 & 0.935 & 0.852 & 0.772\\
+all roots 0.95 & 0.216 & 0.172 & 0.188 & 0.250 & 0.158\\
+all roots 1.01 & 0.717 & 0.715 & 0.766 & 0.220 & 0.168\\
+mixed: roots 1.01 and 0.95 & 0.378 & 0.366 & 0.401 & 0.190 & 0.161\\
+spread with root 0.80 & 0.235 & 0.133 & 0.047 & 0.435 & 0.270\\
+spread with root 0.90 & 0.082 & 0.066 & 0.048 & 0.155 & 0.102\\
+rotated: one root 0.90 & 0.083 & 0.056 & 0.048 & 0.137 & 0.111\\
+rotated: one root 1.01 & 0.312 & 0.314 & 0.365 & 0.056 & 0.056\\
+\bottomrule
+\end{tabular}
+\end{center}

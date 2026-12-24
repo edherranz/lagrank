@@ -1,0 +1,44 @@
+Options of the joint test: 4 series, 205 observations, 199 reference paths, level 0.05
+Rejection rates; standard error at most 0.016 with 1000 samples, about 0.005 near 5% with 2000.
+
+1. Null: random walks without cointegration
+design                                 sign flips   model with one lagged difference   (inconcl.)   samples
+independent differences                     0.041                              0.041       0.000      2000
+differences AR(1) +0.5                      0.047                              0.045       0.000      1000
+differences AR(1) -0.5                      0.045                              0.046       0.000      1000
+differences MA(1) -0.5                      0.273                              0.295       0.000      1000
+differences MA(1) -0.8                      1.000                              1.000       0.000      1000
+alternative: one root 0.90                  0.300                              0.290       0.000      1000
+alternative: one root 1.01                  0.354                              0.358       0.000      1000
+alternative: one root 1.02                  0.921                              0.919       0.002      1000
+alternative: spread with root 0.80          0.259                              0.250       0.000      1000
+
+2. Null: one stationary combination, three random-walk trends (rank = 1, one lagged difference)
+design                                       rejected   (inconcl.)   samples
+null: spread with root 0.80                     0.038       0.000      2000
+null: spread with root 0.90                     0.020       0.000      1000
+null: spread 0.80, shocks AR(1) +0.5            0.038       0.000      1000
+alternative: second combination, root 0.80      0.238       0.000      1000
+alternative: a direction with root 0.90         0.074       0.000      1000
+alternative: a direction with root 1.02         0.046       0.777      1000
+no stationary combination at all                0.017       0.000      1000
+null: spread with root 0.95                     0.015       0.000      1000
+
+3. Single series (sign flips): adjusted p-value at most 0.05
+design                             joint test rejects   a random-walk series flagged   the affected series flagged   samples
+four random walks                               0.046                          0.038                         0.000      2000
+four random walks, Student t(3)                 0.046                          0.041                         0.000      1000
+series 1 has root 1.01                          0.384                          0.037                         0.323      1000
+series 1 has root 1.02                          0.926                          0.034                         0.914      1000
+series 1 has root 0.90                          0.293                          0.032                         0.187      1000
+series 1 has root 0.80                          0.846                          0.033                         0.664      1000
+spread with root 0.80                           0.242                          0.032                         0.000      1000
+series 1 has root 1.03                          0.992                          0.037                         0.757      1000
+series 1 has root 1.05                          1.000                          0.029                         0.158      1000
+
+4. Weights (sign flips): all of the level on one departure
+design                     equal weights   system only   upper tail only   lower tail only   samples
+four random walks                  0.051         0.059             0.056             0.046      2000
+one root 1.01                      0.380         0.125             0.469             0.048      1000
+one root 0.90                      0.310         0.273             0.035             0.416      1000
+spread with root 0.80              0.221         0.436             0.036             0.041      1000

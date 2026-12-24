@@ -1,0 +1,18 @@
+name = "LaggedJohansen"
+defaultTargets = ["LaggedJohansen"]
+
+[leanOptions]
+autoImplicit = false
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4.git"
+rev = "6135ffb78e8bcd3fcc8ec02f3f82ea0b0737358b"
+
+[[lean_lib]]
+name = "LaggedJohansen"
+
+# Vendored from Meta's ATLAS library (Apache 2.0): Donsker's invariance principle.
+[[lean_lib]]
+name = "MathlibExt"
+srcDir = "atlas"

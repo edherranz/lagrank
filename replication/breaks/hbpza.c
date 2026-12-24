@@ -1,0 +1,47 @@
+// size/power of tests with a break. usage: s T reps phi levelshift slopechange lambda seed hb
+#include <stdio.h>
+#include <stdlib.h>
+#include <math.h>
+#include <string.h>
+static unsigned long long S[2];
+static double U(){unsigned long long a=S[0],b=S[1];S[0]=b;a^=a<<23;S[1]=a^b^(a>>17)^(b>>26);return ((S[1]+b)>>11)*0x1.0p-53;}
+static double N(){return sqrt(-2*log(1-U()))*cos(6.283185307179586*U());}
+#define M 1200
+// t-ratio on last column by modified Gram-Schmidt; also returns ssr
+static int lost; // set when a column was explained by those before it
+static double tlast(int n,int c,double X[][M],double*y,double*ssr){
+ static double Q[8][M],e[M];double t=0;memcpy(e,y,n*8);double th=0;lost=0;
+ for(int j=0;j<c;j++){memcpy(Q[j],X[j],n*8);double n0=0;for(int i=0;i<n;i++)n0+=Q[j][i]*Q[j][i];
+  for(int r=0;r<2;r++)for(int k=0;k<j;k++){double s=0;for(int i=0;i<n;i++)s+=Q[k][i]*Q[j][i];for(int i=0;i<n;i++)Q[j][i]-=s*Q[k][i];}
+  double s=0;for(int i=0;i<n;i++)s+=Q[j][i]*Q[j][i];if(s<1e-12*n0){lost=1;if(j==c-1)return 0;memset(Q[j],0,n*8);continue;}
+  s=1/sqrt(s);for(int i=0;i<n;i++)Q[j][i]*=s;th=0;for(int i=0;i<n;i++)th+=Q[j][i]*e[i];for(int i=0;i<n;i++)e[i]-=th*Q[j][i];}
+ double s=0;for(int i=0;i<n;i++)s+=e[i]*e[i];if(ssr)*ssr=s;return th/sqrt(s/(n-c));}
+// dates as in the packages: a ramp from t=2 on is a straight line on the fitted rows, so b starts at 3; dates without full rank are left out
+static double za(double*y,int n,int both){static double X[8][M],d[M];int m=n-1;double best=1e9;
+ for(int i=0;i<m;i++){d[i]=y[i+1]-y[i];X[0][i]=1;X[1][i]=(i+1.)/n;}
+ for(int b=3;b<=n-3;b++){int c=2;for(int i=0;i<m;i++)X[c][i]=(i+1>=b)?(i+2.-b)/n:0;c++;
+  if(both){for(int i=0;i<m;i++)X[c][i]=i+1>=b;c++;}
+  for(int i=0;i<m;i++)X[c][i]=y[i]-y[0];c++;double t=tlast(m,c,X,d,0);if(!lost&&t<best)best=t;}
+ return best;}
+// fixed break date, both + impulse dummy: invariant to a break at that date under the null
+static double fixd(double*y,int n,int tb){static double X[8][M],d[M];int m=n-1;
+ for(int i=0;i<m;i++){int t=i+1;d[i]=y[t]-y[i];X[0][i]=1;X[1][i]=t/(double)n;X[2][i]=t>=tb;X[3][i]=t>=tb?(t-tb+1.)/n:0;X[4][i]=t==tb;X[5][i]=y[i]-y[0];}
+ return tlast(m,6,X,d,0);}
+static int estd(double*y,int n){static double X[8][M];double best=1e300;int bb=0;for(int tb=n*.15;tb<n*.85;tb++){
+ for(int t=0;t<n;t++){X[0][t]=1;X[1][t]=t/(double)n;X[2][t]=t>=tb;X[3][t]=t>=tb?(t-tb+1.)/n:0;}double s;tlast(n,4,X,y,&s);if(s<best){best=s;bb=tb;}}return bb;}
+static double *R;static int nn;
+#define RS(i,j) R[(size_t)(i)*nn+(j)]
+static double hb(double*y,int n,int*nb){ // Bai-Perron (h=15%,BIC) on x~1+t+x(-1), then length-weighted ZA-trend
+ int m=n-1,h=(int)(0.15*m);nn=m;
+ for(int i=0;i+h<=m;i++){long double a=0,b=0,c=0,p=0,q=0,r=0,s=0,u=0,v=0;int k=0;
+  for(int j=i;j<m;j++){long double t=j-i,x=y[j]-y[i],z=y[j+1]-y[i];k++;a+=t;b+=x;c+=t*t;p+=t*x;q+=x*x;r+=z;s+=t*z;u+=x*z;v+=z*z;
+   if(k>=h){long double A=c-a*a/k,B=p-a*b/k,C=q-b*b/k,D=s-a*r/k,E=u-b*r/k,V=v-r*r/k;long double C2=C-B*B/A,E2=E-B*D/A;RS(i,j)=V-D*D/A-E2*E2/C2;}}}
+ static double F[7][M];static int P[7][M];int K=5;for(int j=h-1;j<m;j++)F[0][j]=RS(0,j);
+ for(int k=1;k<=K;k++)for(int j=(k+1)*h-1;j<m;j++){F[k][j]=1e300;for(int c=k*h-1;c+h<=j;c++){double f=F[k-1][c]+RS(c+1,j);if(f<F[k][j]){F[k][j]=f;P[k][j]=c;}}}
+ int bk=0;double bb=1e300;for(int k=0;k<=K;k++){if((k+1)*h>m)break;double f=m*log(F[k][m-1]/m)+log(m)*4*(k+1);if(f<bb){bb=f;bk=k;}}
+ int cut[8],j=m-1;for(int k=bk;k>0;k--){j=P[k][j];cut[k-1]=j+2;}int kk=bk>3?3:bk;*nb=bk;int s=0;double z=0;
+ for(int k=0;k<=kk;k++){int e=k<kk?cut[k]:n;z+=(e-s)/(double)n*za(y+s,e-s,0);s=e;}return z;}
+int main(int c,char**v){int T=atoi(v[1]),B=atoi(v[2]);double ph=atof(v[3]),ls=atof(v[4]),sl=atof(v[5]),la=atof(v[6]);S[0]=atoi(v[7])*0x9E3779B97F4A7C15ULL;S[1]=88172645463325252ULL;int H=atoi(v[8]);for(int i=0;i<20;i++)U();
+ R=malloc(sizeof(double)*T*T);static double y[M];int tb=T*la;
+ for(int b=0;b<B;b++){double x=0;for(int t=0;t<T;t++){x=ph*x+N();y[t]=x+(t>=tb?ls+sl*(t-tb+1):0);}
+  int k=-1;double z=hb(y,T,&k);printf("%g %d\n",z,k);}}

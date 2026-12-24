@@ -1,0 +1,25 @@
+alternating_root_test, k = 3, p = 1, nominal 5%, Gaussian shocks, root -1
+
+asymptotic p-values, 8000 series per row (standard error 0.0024)
+length  terms  level  start  rejection rate
+  205   const      0      0  0.054
+  205   const     10      0  0.055
+  205   const     10   1000  0.058
+  205   trend      0      0  0.050
+  205   trend     10      0  0.053
+  205   trend     10   1000  0.053
+  400   const      0      0  0.052
+  400   const     10      0  0.050
+  400   const     10   1000  0.055
+  400   trend      0      0  0.051
+  400   trend     10      0  0.049
+  400   trend     10   1000  0.053
+
+short series, level 10, start 100, 4000 series per row (standard error 0.0034)
+length  terms  asymptotic  simulated (199 draws)
+   25   const  0.076       0.055
+   25   trend  0.071       0.050
+   26   const  0.074       0.053
+   26   trend  0.080       0.053
+   50   const  0.059       0.050
+   50   trend  0.061       0.052

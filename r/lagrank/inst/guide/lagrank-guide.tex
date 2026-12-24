@@ -1,0 +1,1047 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage[hidelinks]{hyperref}
+\lstset{basicstyle=\ttfamily\scriptsize,breaklines=true,frame=single,columns=fullflexible,
+  keepspaces=true,showstringspaces=false}
+\newcommand{\pkg}{\textsf{lagrank}}
+\newcommand{\fn}[1]{\texttt{#1}}
+
+\title{\pkg: lag-pair rank tests for unit roots\\[4pt]\large Package guide, version 0.8.5 (R and Python)}
+\author{Edward Herranz\thanks{AI systems used for coding, drafting and review are named in the
+Acknowledgements. Draft of 23 December 2026; the package has not been
+released.}}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent This guide describes what the package computes, how to call it, and what is known about each
+procedure. It is written for statisticians; no background in econometrics is assumed beyond linear
+time-series models. Proofs are in two companion notes, cited as [T1] and [T2]
+(Section~\ref{sec:theory}). The R and Python packages have the same functions, the same tables and
+the same numerical results. Every simulation table in this guide is generated from saved output of
+the scripts in \texttt{replication/} (Section~\ref{sec:validation}).
+
+\section{The test}
+\paragraph{The hypothesis.} In the model studied here the level of a series accumulates random
+shocks: $x_t=x_{t-1}+u_t$ with stationary increments $u_t$ whose running sum does not stay bounded.
+The random walk, with independent increments, is the basic example. Such a series is said to have
+a \emph{unit root}. The alternatives of interest are an autoregressive root below one (shocks die
+out) and a root above one (shocks are amplified).
+
+\paragraph{A unit root as a rank.} Fix a lag $k\ge1$ and form the bivariate series
+$Z_t=(x_t,\,x_{t-k})'$. If $x$ has a unit root, the difference over $k$ dates,
+$x_t-x_{t-k}=\Delta x_t+\dots+\Delta x_{t-k+1}$, is stationary: there is one linearly independent
+way of combining the two coordinates of $Z_t$ that removes the stochastic trend. Non-stationary
+series with a stationary linear combination are called \emph{cointegrated}, and the number of
+linearly independent such combinations is the \emph{cointegrating rank}. So:
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+$x$ has a unit root & the pair $Z_t$ has rank 1\\
+$x$ is stationary & the pair $Z_t$ has rank 2\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{The statistic.} The rank is tested by reduced-rank regression (Johansen, 1995). Regress
+$\Delta Z_t$ and $Z_{t-1}$ on a constant and on the \emph{lagged differences}
+$\Delta Z_{t-1},\dots,\Delta Z_{t-p}$, which act as short-run controls; the rows on which all of
+these exist are the \emph{common sample}, of size $T$. Let $1\ge\lambda_1\ge\lambda_2\ge0$ be the
+squared canonical correlations between the two sets of residuals. They measure how well linear
+combinations of the lagged levels predict the changes. Under a unit root one combination, the
+stationary difference, is predictive, and $\lambda_1$ reflects it. $\lambda_2$ measures the
+evidence for a second predictive combination, which exists only if the level itself is pulled
+back or pushed away. The statistic for rank 1 against rank 2 is
+\[
+\mathrm{LR}=-T\log(1-\lambda_2).
+\]
+This is the lagged-series test of Herranz (2016), described with other unit-root tests in Herranz (2017). A large value rejects the unit root. A
+value that is not large means that the test failed to reject the unit-root hypothesis; it is not
+evidence for a unit root.
+
+\paragraph{Null distribution.} Under a unit root with independent, identically distributed
+increments, $\mathrm{LR}-\tau^2\to0$ in probability, where $\tau$ is the Dickey--Fuller $t$-ratio
+(the $t$-ratio on $x_{t-1}$ in the regression of $\Delta x_t$ on a constant and $x_{t-1}$) computed
+on the same observations. Hence $\mathrm{LR}$ has the limit law of $\tau^2$, and its critical
+values are quantiles of that squared law. They are not, in general, the squares of the one-sided
+Dickey--Fuller critical values, because the upper tail of $\tau$ also contributes to the tail of
+$\tau^2$:
+\input{tables/critical_values.tex}
+\noindent The last column is the probability that $\tau$ exceeds $+c$ when $-c$ is its lower 5\%
+point. With a constant or a trend it is negligible and the squares $2.86^2$, $3.41^2$ can be used
+as a shortcut; without deterministic terms the shortcut gives a test of size $0.062$. The
+package always uses the quantiles of the squared law. For a constant and $p\in\{0,1\}$ the limit
+is a theorem [T1], and its three statements about the statistic are machine-checked.
+
+\paragraph{Two-sided.} $\tau$ is negative when the estimated root is below one and positive when
+it is above. The Dickey--Fuller test as usually applied rejects only for very negative $\tau$. A
+test on $\tau^2$ rejects in both tails, so the lagged-series test has power against roots above
+one. The statistic has no sign. The package reports the sign of an augmented Dickey--Fuller
+$t$-ratio computed on the same rows (\texttt{sign\_t}, with $k+p$ lagged differences) and names the
+tail accordingly (\texttt{direction}: lower tail, negative slope; or upper tail, positive slope).
+That label describes where the statistic lies. It is not a diagnosis. A root above one puts the
+statistic in the upper tail, but other departures from the null, such as seasonal unit roots, a
+root below $-1$ or an unmodelled drift, also cause rejections, in one tail or the other.
+
+\paragraph{An identity.} With $p=k-1$ the statistic equals $T\log(1+t^2/\nu)$ on every sample for
+which the regressions have full rank, where $t$ is the augmented Dickey--Fuller $t$-ratio with
+$2k-1$ lagged differences and $\nu$ its residual degrees of freedom (the number of rows minus the
+number of coefficients) [T2, Corollary~1].
+
+\section{Functions}
+\begin{center}\small
+\begin{tabular}{p{0.27\textwidth}p{0.40\textwidth}p{0.25\textwidth}}
+\toprule
+Function & Purpose & Basis\\
+\midrule
+\fn{lagged\_series\_test} & unit-root test from the pair $(x_t,x_{t-k})$ & proved for a constant, i.i.d.\ increments with finite fourth moment and fixed $p\le k-1$ ([T1], Theorem 1 and Corollary 1; $p\le1$ also in Lean); otherwise simulation\\
+\fn{ers\_lagged\_test} & ERS test for the lower tail joined with the lagged-series statistic for the upper tail & thesis rule and calibrated rule; sizes by simulation (Section~\ref{sec:ers})\\
+\fn{ers\_test}, \fn{gls\_detrend}, \fn{ers\_critical\_values} & point-optimal and DF-GLS tests of Elliott, Rothenberg and Stock & standard; checked against \textsf{urca} and \textsf{arch}\\
+\fn{signed\_root} & lagged-series statistic with the sign of an augmented Dickey--Fuller $t$-ratio & corollary in [T1] (written proof)\\
+\fn{stacked\_rank\_test} & rank test for $n$ series stacked with their lags & identity for $p=k-1$ [T2]; written proof otherwise\\
+\fn{joint\_unit\_root\_test} & one two-sided test about $n$ series: random walks without cointegration, or with a stated number of stationary combinations; adjusted p-values for single series; weights for the departures & rank 0: exact under sign symmetry; positive rank or a fitted null model: bootstrap; asymptotic theory in the literature for the system statistic, simulation here (Section~\ref{sec:joint})\\
+\fn{break\_test} & unit-root test that allows one break in the trend, under the null too; one series or several with a common date & known ingredients; the combination rests on simulation (Section~\ref{sec:breaks})\\
+\fn{za\_test}, \fn{za\_lagged\_test}, \fn{hbpza\_test}, \fn{segment\_adf\_test}, \fn{bai\_perron} & Zivot--Andrews test and the break procedures of the thesis & published critical values (Section~\ref{sec:breaks})\\
+\fn{threshold\_test} & random walk against reversion outside a band & exact under independent symmetric increments (Section~\ref{sec:threshold})\\
+\fn{partner\_test}, \fn{ma\_weights}, \fn{lag\_weights} & pair the series with a weighted average of its past & short proof for $p=0$, otherwise simulation (Section~\ref{sec:partners})\\
+\fn{first\_eigenvalue\_test} & test of independent Gaussian increments & simulation (Section~\ref{sec:eig})\\
+\fn{rolling\_lagged\_test} & statistic and tail on rolling windows & simulation (Section~\ref{sec:rolling})\\
+\fn{alternating\_root\_test} & unit root at $-1$ & follows from the main test; argument in Section~\ref{sec:seasonal} (Section~\ref{sec:seasonal})\\
+\fn{johansen\_eigen}, \fn{adf\_tau} & eigenvalues of the reduced-rank regression; Dickey--Fuller $t$-ratios & standard\\
+\fn{critical\_values}, \fn{pvalue\_from\_table}, \fn{format\_pvalue}, \fn{simulate\_null} & tables, p-values, null simulation & simulated limit laws\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{A session}
+The series below ship with the package (\texttt{extdata/series.csv}, 240 observations each): a
+random walk (\texttt{rw}), a series with root 1.03 (\texttt{ex}), a random walk with autocorrelated
+increments (\texttt{rwar}), a stationary autoregression (\texttt{ar}) and a second non-stationary
+series (\texttt{rw2}). In the last calls \texttt{W} holds \texttt{rw}, \texttt{rw + ar} and
+\texttt{rw2}, so that one combination of its columns is stationary. R output
+(\texttt{tools/make\_examples.R}):
+\lstinputlisting{example_output.txt}
+\noindent The same calls in Python:
+\begin{lstlisting}[language=Python]
+from lagrank import (lagged_series_test, partner_test, ma_weights, first_eigenvalue_test,
+                     rolling_lagged_test, stacked_rank_test, joint_unit_root_test)
+print(lagged_series_test(rw))                    # k = 3, p = 1, constant
+lagged_series_test(rw, k=3, p="max").adf_identity
+lagged_series_test(rw[:60], pvalue="simulate", nsim=999, seed=1).pvalue
+partner_test(rw, ma_weights(5), p=1).pvalue
+print(first_eigenvalue_test(rwar, nsim=500, seed=1))
+print(rolling_lagged_test(ex, window=80, step=20))
+print(stacked_rank_test(Y))                      # Y: observations x series
+print(joint_unit_root_test(Y, nsim=499, seed=1))
+print(joint_unit_root_test(W, nsim=499, seed=1, rank=1))        # W: columns rw, rw + ar, rw2
+joint_unit_root_test(Y, nsim=499, seed=1, weights={"vector": 0, "lower": 0}).series_table()
+\end{lstlisting}
+
+\section{Choices and conventions}\label{sec:choices}
+\begin{description}[style=nextline,leftmargin=1.2em]
+\item[Lag $k$ and lagged differences $p$] $0\le p\le k-1$ is required; beyond that the regression
+is singular. The default $k=3$, $p=1$ is the setting of the original thesis and is covered by the
+theorem, which assumes independent increments. With \texttt{p = "max"} ($p=k-1$) the test is an
+augmented Dickey--Fuller test with $2k-1$ lagged differences in another form. No choice of $k$ and
+$p$ protects against serial dependence of unknown form; Section~\ref{sec:dependence} shows what
+each setting does and does not handle.
+\item[Deterministic terms] \texttt{"const"} (default), \texttt{"none"}, \texttt{"trend"}. The
+limit law is the squared Dickey--Fuller law for the matching case; only the constant case is
+proved. If the series may drift under the null, use \texttt{"trend"}.
+\item[P-values] \texttt{"asymptotic"} interpolates in a simulated table of the limit law, made
+by \texttt{tools/make\_tables.py} from 2{,}000{,}000 replications. Tabulated p-values are censored to
+$[0.001,0.999]$: a reported $0.001$ means ``at most $0.001$'' and is printed as
+\texttt{<= 0.001}. \texttt{"simulate"} uses Gaussian random walks of the same length as the
+data; it is a Monte Carlo test and is exact for Gaussian random walks at any length.
+\item[Decisions] Throughout the package a hypothesis is rejected when the p-value is at most the
+level. Levels below $0.001$ cannot be resolved by the tables and are refused; use simulated
+p-values with enough draws.
+\item[Short series] Asymptotic p-values over-reject in short series
+(Section~\ref{sec:dependence}). The package warns below 100 observations. The warning has its own
+class, so that it can be caught or silenced on purpose: in Python it is
+\texttt{CalibrationWarning}, in R the condition class is\\ \texttt{lagrank\_calibration\_warning}.
+\item[Numerical conventions] Every statistic is unchanged when the series is multiplied by a
+constant and, when a constant is fitted, when a constant is added. The functions centre and
+scale the series before any regression and solve regressions by QR. They stop with an error when
+a regression has no residual degrees of freedom, when its regressors are collinear to working
+precision, when a residual variance is zero, or when an argument is not valid (a negative number
+of simulations, a non-integer lag, missing values, a matrix where a series is expected). If
+the pair regression fits exactly, $\lambda_2=1$ and the statistic is reported as $+\infty$.
+``Collinear to working precision'' means a ratio of $10^{-9}$. A root well above one over a long
+sample reaches it: the series grows geometrically and its successive differences become
+proportional. Compared with 60-digit arithmetic (\texttt{replication/precision\_check.py}), the
+statistic was accurate to seven digits for a series with root $1.03$ that had grown to $10^{11}$
+times its shocks; beyond about $10^{12}$ the package stops with an error. The conclusion is not
+in doubt for such a series, but the statistic can no longer be computed.
+\item[First eigenvalue] Under the null with independent increments $\lambda_1\approx1/(k-p)$.
+Both numbers are printed; Section~\ref{sec:eig} turns this into a test.
+\end{description}
+
+\section{What to expect: power}
+Rejection rates at the 5\% level, $k=3$, $p=1$, root $\rho=1+c/T$, Gaussian shocks, series started at
+zero, $T=200$, 10{,}000 replications, critical values simulated for this design so that every test
+has size 5\% [T1]:
+\begin{center}\small
+\begin{tabular}{rrcccc}
+\toprule
+$c$ & $\rho$ & lagged-series & Dickey--Fuller, left tail & Dickey--Fuller, right tail & $\tau^2$\\
+\midrule
+$-20$ & 0.90 & 0.70 & 0.86 & 0.00 & 0.86\\
+$-10$ & 0.95 & 0.26 & 0.31 & 0.00 & 0.31\\
+$0$ & 1.00 & 0.05 & 0.05 & 0.05 & 0.05\\
+$2$ & 1.01 & 0.08 & 0.01 & 0.58 & 0.09\\
+$4$ & 1.02 & 0.85 & 0.00 & 0.94 & 0.86\\
+$6$ & 1.03 & 0.98 & 0.00 & 0.99 & 0.98\\
+\bottomrule
+\end{tabular}
+\end{center}
+In this design the test has the power of $\tau^2$ against roots above one, where the usual
+left-tailed test has none; it is somewhat less powerful than Dickey--Fuller against roots below
+one in small samples; and a right-tailed Dickey--Fuller test is more powerful against roots
+slightly above one. Power against roots above one depends strongly on the starting value of the
+series.
+
+\section{Short series and dependent increments}\label{sec:dependence}
+\paragraph{Short series.} Size of the test with asymptotic p-values under Gaussian random walks,
+$k=3$, $p=1$, 10{,}000 series per cell (\texttt{short\_series\_size.py}):
+\input{tables/short_size.tex}
+\noindent At the nominal 5\% the test rejects about $7.5\%$ of Gaussian random walks at length 25,
+between $5.5\%$ and $7\%$ at length 50, and between $4.6\%$ and $6\%$ from length 75 on (standard
+error about $0.002$). \texttt{pvalue = "simulate"} removes the distortion for Gaussian random
+walks.
+
+\paragraph{Serially dependent increments.} The theorem assumes independent increments. The next
+table gives rejection rates at the 5\% level when the series has a unit root and its differences
+are serially dependent; every entry is therefore a size (2{,}000 series per cell, asymptotic
+p-values, \texttt{serial\_dependence.py}). The settings are the default, $k=3$ with $p=2$ (an
+augmented Dickey--Fuller test with 5 lagged differences), and $k=7$ with $p=6$ (13 lagged
+differences).
+\input{tables/serial.tex}
+\noindent Four things to read off. The default is unaffected by first-order autoregressive
+dependence of moderate size. It fails under negative moving-average dependence, and badly when
+the moving-average coefficient is $-0.8$; more lagged differences reduce the distortion and do not
+remove it, which is the known behaviour of augmented Dickey--Fuller tests. A seasonal random walk
+$x_t=x_{t-s}+e_t$ has a unit root, but the test rejected it in every simulated sample unless the
+regression contained at least $s-1$ lagged differences. And the cure, a large $k$ with $p=k-1$, costs
+observations and power. The practical advice is the usual one for unit-root tests: choose the
+number of lagged differences to whiten the differences, check the choice (the first eigenvalue of
+Section~\ref{sec:eig} is one check), and do not read a rejection as evidence about the root when
+the differences are strongly negatively autocorrelated.
+
+\section{The ERS--lagged-series test}\label{sec:ers}
+The power table shows the two weaknesses that the thesis set out to repair. The lagged-series
+test is less powerful than one-sided tests against roots below one, and one-sided tests see
+nothing above one. Section~2.3 of the thesis joins the point-optimal test of Elliott, Rothenberg
+and Stock (1996, ``ERS'') with the lagged-series statistic. \fn{ers\_lagged\_test} implements that
+rule and a calibrated variant of it.
+
+\paragraph{The ERS tests.} Let $z_t$ be the deterministic terms ($1$, or $(1,t)$) and
+$a=1+\bar c/L$ with $\bar c=-7$ for a constant and $-13.5$ for a trend, $L$ observations.
+Quasi-difference the series and the terms, $(x_1,\,x_2-ax_1,\dots)$, regress one on the other, and
+call the residual sum of squares $S(a)$. The point-optimal statistic is
+\[
+P=\frac{S(a)-a\,S(1)}{\hat\omega^2},\qquad
+\hat\omega^2=\frac{s^2}{(1-\sum_i\hat a_i)^2},
+\]
+where $s^2$ and the $\hat a_i$ come from the regression of $\Delta x_t$ on $x_{t-1}$, the
+deterministic terms and lagged differences. The DF-GLS statistic is the Dickey--Fuller $t$-ratio,
+without deterministic terms, of $x_t-\hat\beta'z_t$ with $\hat\beta$ from the quasi-differenced
+regression. Both reject for small values and have power close to the best attainable against
+roots below one. \fn{ers\_test} computes either; the number of lagged differences is fixed
+by the user or chosen by BIC.
+
+\paragraph{A sign for the lagged-series statistic.} Let $t$ be the $t$-ratio of the Dickey--Fuller
+regression with $k+p$ lagged differences (the longest lag in the pair regression; the two
+regressions use the same observations). \fn{signed\_root} returns
+$R=\mathrm{sign}(t)\sqrt{\mathrm{LR}}$. Under the null with independent increments $R$ has the
+limit law of the Dickey--Fuller $t$-ratio [T1, Corollary~1 and Lemma~5], so its upper tail gives a
+test of any chosen level against roots above one. The upper critical values of that law with a
+constant are $-0.08$ at 5\% and $0.60$ at 1\%. With $p=k-1$, $R$ is an increasing function of $t$.
+The function stops if the regression that supplies the sign cannot be estimated.
+
+\paragraph{Two rules.}
+\begin{description}[style=nextline,leftmargin=1.2em]
+\item[\texttt{rule = "thesis"}] Algorithm~1 of the thesis: keep the unit root if the ERS test does
+not reject and the lagged-series statistic is below $20.09299$. The statistic enters without its
+sign and the cutoff does not depend on the level, the length or the deterministic terms, so the
+rule has no stated size and its second branch can reject in either tail. The cutoff lies beyond
+the $99.9\%$ point of the null law with a constant ($16.8$), so in practice the branch fires only
+for very large statistics.
+\item[\texttt{rule = "calibrated"} (default)] Reject in the lower tail if the ERS p-value is at
+most $(1-w)\alpha$, and in the upper tail if the upper-tail p-value of $R$ is at most $w\alpha$;
+$w$ is \texttt{right\_share}, $0.2$ by default. The combined p-value is
+$\min\{1,\,p_{\mathrm{left}}/(1-w),\,p_{\mathrm{right}}/w\}$. If each of the two p-values is
+valid, the size is at most $\alpha$ (Bonferroni). The result reports which tail rejected
+(\texttt{tail}). A rejection in the upper tail means that $R$ exceeds its upper critical value.
+With a trend that value is negative (with a constant it is about $0.6$ at $1\%$), so a rejection is not by itself evidence of an explosive
+root.
+\end{description}
+\lstinputlisting{example_output_ers.txt}
+
+\paragraph{Calibration.} Whether the two p-values are valid depends on how they are computed.
+The tabulated laws are for Gaussian random walks without lagged differences, at lengths 50 to
+2{,}000. With \texttt{pvalue = "simulate"} both statistics are recomputed, with the same settings
+including the lag selection, on Gaussian random walks of the same length. Rejection rates of the
+calibrated rule under Gaussian random walks at the nominal 5\% (6{,}000 series per cell, standard
+error about $0.003$; \texttt{split\_rule\_size.py}):
+\input{tables/split_size.tex}
+\noindent ($^{\ast}$ tabulated p-values are refused by the package at this length; the entries
+were computed from the tables to show why. $^{\dagger}$ given with a warning.) With simulated
+p-values the rule holds its level at every length, and each tail has its
+share. With tabulated p-values it rejected $5\%$ to $6\%$ at length 200, and is mildly liberal at length 100 (up to
+$6.6\%$ with a trend and a lag chosen by BIC) and unreliable below: $11\%$ at length 50 and $17\%$
+at length 25 in the same setting. The package therefore refuses tabulated p-values below length
+50 and warns below length 100, or below 200 when a trend is fitted. Simulated p-values are exact
+for Gaussian random walks only; for other distributions and for serially dependent increments
+they are an approximation, as the tables are. The fixed cutoff of the thesis rule is not changed
+by simulation.
+
+\paragraph{Size and power.} Rejection rates at the 5\% level with the tabulated p-values, length
+200, root $1+c/200$, series started at zero, Gaussian shocks, 4{,}000 replications
+(\texttt{ers\_lagged\_power.py A}). ``ADF, right 1\%'' is a right-tailed augmented Dickey--Fuller
+test with four lagged differences at the 1\% level. The last column is a benchmark that spends
+the same levels with standard tests: the ERS P-test at 4\% together with that right-tailed test
+at 1\%.
+\input{tables/ers_power.tex}
+\noindent Four things to read off.
+\begin{enumerate}[nosep]
+\item Both rules have the power of the ERS test in the lower tail, far above the lagged-series
+test alone ($0.69$ and $0.62$ against $0.26$ at $\rho=0.95$). The calibrated rule gives up a few
+points there because a fifth of the level goes to the other tail.
+\item For roots slightly above one the calibrated rule is much more sensitive than the thesis
+rule: $0.42$ against $0.02$ at $\rho=1.01$, and $0.92$ against $0.70$ at $\rho=1.02$. For larger
+roots the two rules agree.
+\item The calibrated rule and the benchmark of the last column reject equally often in every
+row, and they reached the same decision on at least $99.7\%$ of the series in every row. In
+these designs the calibrated rule is, in effect, an ERS test and a right-tailed augmented
+Dickey--Fuller test run together at split levels, with the signed lagged-series root standing
+in for the second; the lagged-series statistic adds no power beyond that benchmark here. (The package reads the
+table of the signed root at the number of rows in its regression, $195$ here, the benchmark at the length of the series, $200$.) The
+two are equivalent only asymptotically and under the null; the comparison says nothing about
+other designs.
+\item With the tabulated p-values the size at length 200 is $0.059$ in this run (standard error
+$0.004$; $0.053$ in the larger study above) and $0.069$ with positively autocorrelated
+differences. The tables are for regressions without lagged differences.
+\end{enumerate}
+
+\paragraph{Drift.} If the series may drift under the null, use \texttt{det = "trend"}. The last
+row shows why: with a constant only, a random walk with drift is rejected in the upper tail far
+more often than the level, because the Dickey--Fuller $t$-ratio with a constant has a different,
+approximately normal, law when there is drift.
+
+\paragraph{The tables of the thesis, reproduced.} The original program is lost, but the thesis prints its seeds, and R still draws the
+same normal numbers from them. With those seeds and the routines that the thesis names, \texttt{thesis\_exact.R} recomputes Tables~2.1, 2.2,
+2.5 to 2.10 and 2.12. Of the $410$ printed numbers $408$ agree in every printed digit. The settings, found by matching the digits, are:
+\begin{itemize}[nosep]
+\item \texttt{set.seed} is called before every value of $\phi_1$, with $1234$ for Tables~2.1 and~2.2 and $12345$ otherwise. The series
+starts at the first shock, in Tables~2.5 to~2.7 at zero;
+\item the lagged-series statistic is the $r\le1$ statistic of \texttt{ca.jo} in \textsf{urca} with a constant and one lagged difference, for lag $3$ (lag $30$ in
+Tables~2.2 and~2.6), compared with $6.50$, $8.18$ and $11.65$;
+\item the ERS tests are \texttt{ur.ers(x, type, model = "trend")} with four lagged differences, compared with $6.89$ and $-2.57$ at 10\%;
+\item the Dickey--Fuller tests in Tables~2.8 to~2.10 have no constant and one lagged difference (critical values $-2.58$, $-1.95$, $-1.62$). The one in Table~2.12 has a
+constant, a trend and nine lagged differences, and the interpolated 10\% point $-3.12995$, as in \texttt{adf.test} of \textsf{tseries};
+\item the last column of Table~2.12 is Algorithm~1 with the cutoff $20.09299$, on the same series as the other columns.
+\end{itemize}
+Table~2.12 as recomputed: proportions of failures to reject at the 10\% level, length 1{,}000, 5{,}000 replications.
+\input{tables/thesis_212.tex}
+\noindent The two numbers that differ are marked: the thesis prints $0.0040$ and $0.0080$ where the calculation gives $0.0004$ and $0.0008$, two and
+four series in 5{,}000. Each is wrong by a factor of exactly ten, which points to a slip in copying. The first also contradicted its own row,
+because Algorithm~1 cannot keep fewer unit roots than the lagged-series column when the P-test keeps them all. No conclusion of the thesis
+depends on either number.
+
+The explosive rows agree only when \texttt{ca.jo} itself is used. For $\phi_1=1.01$ and length 1{,}000 its matrix inversions lose digits: the standard
+deviation of the first eigenvalue in Table~2.1 is $0.008$ with \texttt{ca.jo} and $0.004$ in this package, which orthogonalizes instead.
+
+\noindent One entry deserves a warning in its own right: with a trend,
+DF-GLS rejects $94\%$ of series with root $1.01$ at this length, in the lower tail. A DF-GLS
+rejection is not evidence of stationarity when the root may be above one; the P-test does not
+show this behaviour.
+
+\paragraph{Agreement with other software.} On eight reference series, three lag orders and both
+deterministic cases, the DF-GLS statistic equals that of \textsf{urca} (R) and of \textsf{arch}
+(Python) to $10^{-12}$. The P-test differs from \textsf{urca}'s by design. \textsf{urca} leaves the
+trend out of the regression that estimates $\hat\omega^2$, so its P-test with a trend changes when
+a linear trend is added to the data: on the stationary reference series it moves from $2.01$ to
+$4.21$ when $0.2t$ is added (default lag setting; 5\% critical value $5.6$). Here the statistic is
+the same for both. The thesis tables with trending data used \textsf{urca} and may therefore differ
+from this package in their ERS columns. \textsf{urca}'s variant, rebuilt from this package's parts,
+reproduces \textsf{urca}'s numbers to $10^{-12}$ (\texttt{replication/ers\_oracle\_check.py}).
+
+\paragraph{Breaks.} Algorithm~2 of the thesis, which joins the lagged-series statistic with the test
+of Zivot and Andrews, and the thesis's tests on estimated break dates are in
+Section~\ref{sec:breaks}.
+
+\section{Other partners than a lag}\label{sec:partners}
+The argument only uses that $x_t-x_{t-k}$ is stationary under the null. The same holds for
+$x_t-M_t$ with $M_t=\sum_{j=1}^{m}w_jx_{t-j}$, a weighted average of finitely many past values,
+whenever $\sum_jw_j=1$, because $x_t-M_t$ is then a finite combination of increments.
+\fn{partner\_test} takes the weights; \fn{ma\_weights(m)} gives the $m$-period moving average of
+the past and \fn{lag\_weights(k)} the single lag, which reproduces \fn{lagged\_series\_test}. $p$
+must be smaller than the largest lag carrying weight. (A stationary difference is what makes the
+construction possible; it does not by itself settle the law of the smaller root, which is why
+the evidence below is needed.)
+
+Simulated under a Gaussian random walk (4{,}000 paths per row; \texttt{idea\_tests.py 4}), the
+5\% point of the statistic stays within $0.22$ of the 5\% point of $\tau^2$ on the same paths (the
+simulation standard error of each 5\% point is about $0.17$), and the statistic stays close to
+$\tau^2$ path by path. ``Gap'' is the
+median of $|\mathrm{LR}-\tau^2|$; it halves when $T$ quadruples:
+\input{tables/partners.tex}
+\noindent For $p=0$ this can be proved with the argument of [T1]. Let the weights be fixed, the increments $e_t$ independent and identically
+distributed with mean zero, variance $\sigma^2>0$ and finite fourth moment, and a constant be fitted. Put $r_i=\sum_{j=i}^{m}w_j$, so $r_1=1$. Then
+\[x_{t-1}-M_{t-1}=\sum_{i=1}^{m}r_ie_{t-i},\qquad \Delta M_t=\sum_{i=1}^{m}w_ie_{t-i}.\]
+The two responses $\Delta x_t=e_t$ and $\Delta M_t$ are uncorrelated, with variances $\sigma^2$ and $\sigma^2w'w$. The stationary combination
+has variance $\sigma^2r'r$, and its covariance with the responses is $\sigma^2(0,\,w'r)$, where $w'r=(1+w'w)/2>0$ because the weights sum to one.
+Hence
+\[\lambda_1\ \to_p\ \frac{(w'r)^2}{(w'w)(r'r)} .\]
+For equal weights this is $3(m+1)/\{2(2m+1)\}$: $0.857$ for $m=3$ and $0.786$ for $m=10$. For a single lag it is $1/k$. The product
+$\lambda_1\lambda_2$ is a ratio of determinants, in which the covariance $w'r$ and the variances $w'w$ and $r'r$ enter $\lambda_1\lambda_2$ exactly as they
+enter $\lambda_1$. They cancel, and $T\lambda_2$ has the same leading term as $\tau^2$, as for a single lag. For $p\ge1$ the evidence is the simulation
+above. An exponentially weighted average of the whole past is degenerate (the first eigenvalue is exactly one and the regression is singular
+for $p\ge1$) and is not offered. The printed result gives the limit of $\lambda_1$ for single lags only.
+
+\section{The first eigenvalue as a test of independent increments}\label{sec:eig}
+Under a unit root with independent, identically distributed increments, $\lambda_1\to1/(k-p)$
+[T1]. In simulations with Gaussian, heavy-tailed and skewed independent increments
+(\texttt{idea\_tests.py 2}) its mean was within $0.003$ of $1/(k-p)$ at $T=200$ and within $0.001$
+from $T=800$, its standard deviation was about $0.5/\sqrt T$ for $k=3$, and its skewness shrank
+with $T$. With autocorrelated increments it moves: for first-order autoregressive increments with
+coefficient $0.3$ the mean is $0.64$ in place of $0.50$ ($k=3$, $p=1$).
+
+Zero autocorrelation is not enough for the limit. Draw $\theta=\pm0.5$ once per series and let the
+increments be $z_t+\theta z_{t-1}$ with independent standard normal $z_t$. Their autocorrelations
+are all zero, but within a series they are those of a moving average, and $\lambda_1$ tends to
+$0.750$ or $0.297$ according to the sign ($k=3$, $p=1$).
+
+\fn{first\_eigenvalue\_test} rejects when $|\lambda_1-1/(k-p)|$ is large. Its null hypothesis is a
+Gaussian random walk: the p-value is simulated from Gaussian random walks of the same length.
+Rejection rates at 5\%, $k=3$, $p=1$, against the Ljung--Box statistic with three lags (Ljung and
+Box, 1978) and the variance ratio at horizon three (Lo and MacKinlay, 1988) on the same paths,
+4{,}000 paths per row. ``LR'' is the rejection rate of the lagged-series test itself, every series
+having a unit root:
+\input{tables/first_eig.tex}
+\noindent Three cautions. With $p=0$ the test has almost no power against negative autocorrelation
+($0.02$ at coefficient $-0.3$), so use $p\ge1$. It over-rejects under conditional
+heteroskedasticity, as the other two do; a rejection is evidence against independent Gaussian
+increments, not specifically of autocorrelation. And with one lagged difference the lagged-series
+test kept its size in all the rows of this table ($0.04$ to $0.06$); Section~\ref{sec:dependence}
+shows dependence for which it does not.
+
+\section{Tails and rolling windows}\label{sec:rolling}
+\paragraph{Which tail.} The first Johansen eigenvector does not indicate the tail of a rejection:
+normalised to $(1,-b)$, the median of $b$ stayed between $0.97$ and $1.00$ for roots below, at and
+above one (\texttt{twist\_checks.py}). The sign of a Dickey--Fuller $t$-ratio does, and every test
+object carries \texttt{sign\_t} and \texttt{direction}. In a simulation with independent shocks (\texttt{direction\_check.py}; 4{,}000 series per root,
+asymptotic 5\% level) no rejection fell in the upper tail for roots at or below one. For root
+$1.01$ at length 200, where the test rejects $7\%$ of series, $80\%$ of the rejections were in the
+upper tail; for roots $1.02$ and $1.03$ at that length, and for every root above one at length
+800, the share was $99.6\%$ or more. In these designs the sign of the Dickey--Fuller slope
+without lagged differences gave the same shares. The two signs can differ when the differences
+are serially dependent, which is why the package says which regression supplied the sign.
+
+\paragraph{Rolling windows.} \fn{rolling\_lagged\_test} returns the statistic, the Dickey--Fuller
+$t$-ratios and the tail for each window, the largest statistic in each tail, and, on request,
+family-wise p-values simulated under a Gaussian random walk. Each of the two family-wise p-values
+covers one tail; to watch both tails at an overall level, use half the level for each.
+
+The design of the experiment below (\texttt{idea\_tests.py 3}): series of length 400 starting at
+level 50; windows of length 100 ending at $t=100,105,\dots,400$; $k=3$, $p=1$; the tail of a window
+is the sign of the Dickey--Fuller slope in it. For each statistic the critical value is the 95\%
+point of its maximum over all windows under a random walk, so the chance of any false alarm in a
+series is 5\%. An episode starts at $t=200$: either the root is above one for 50 periods, after
+which the series drops back to its level at $t=199$ and continues as a random walk, or the series
+reverts to that level with a root below one for 100 periods. ``Detected'' is the share of series
+with a flag in a window ending inside the episode, ``delay'' the median, over detected series, of
+the end of the first such window minus 200, and ``early flag'' the share flagged before the
+episode began (these series
+are not removed from the other columns). 2{,}000 series per row.
+\input{tables/rolling.tex}
+\noindent Two findings. A single per-window critical value does not work for the upper tail: with
+the 5\% value, a flag in that tail occurred in $0.1\%$ of random walks, because $\tau^2$ almost
+never rejects in the right tail under the null; calibration per tail is needed. And calibrated
+that way, one-sided rolling Dickey--Fuller tests did at least as well in every row. The function
+is provided so that the comparison can be reproduced; for dating episodes the recursive
+right-tailed procedure of Phillips, Wu and Yu (2011) is the established tool.
+
+\section{Roots at $-1$ and seasonal data}\label{sec:seasonal}
+If $x_t=-x_{t-1}+e_t$, the differences of $x$ are themselves non-stationary and the plain test
+rejected in every simulated sample. But $y_t=(-1)^tx_t$ is a random walk, so \fn{alternating\_root\_test}
+applies the lagged-series test to $y$: simulated size $0.06$ at $T=400$, and power $0.79$ against
+root $-0.95$ (\texttt{idea\_tests.py 4}). The level of $x$ (with \texttt{det = "trend"} its linear trend) is subtracted
+first. A level $a$ in $x$ would otherwise be the term $a(-1)^t$ in $y$, which the constant of the regression does not remove: with a level of
+three shocks the size would be $0.13$.
+
+Why does this subtraction leave the limit law unchanged, when subtracting the mean of a random walk does not? Because a series with a root at $-1$
+changes sign at every date, so that its sum stays small. Let $x_t=z_t'\delta+(-1)^ty_t$, with $z_t=1$ or $z_t=(1,t/T)'$ and a random walk $y_t$. The
+coefficients are estimated by least squares on $z_t$ and $(-1)^tz_t$ together, so the result does not depend on $\delta$, on the starting value of
+$y$ or on a drift in $y$ when a trend is fitted. Sums of $(-1)^tz_t$ over any stretch of dates are bounded. Exchanging the order of summation,
+$\sum_t(-1)^tz_ty_t$ is a sum of $T$ shocks with bounded weights, hence $O_p(T^{1/2})$, and the estimation error is
+$\hat\delta-\delta=O_p(T^{-1/2})$. The test therefore sees $y_t-(-1)^tz_t'(\hat\delta-\delta)$. Its differences differ from $e_t$ by
+$O_p(T^{-1/2})$, and the levels divided by $T^{1/2}$ from those of $y$ by $O_p(T^{-1})$. The sum of $y_{t-1}$ times a bounded alternating weight is again
+$O_p(T^{1/2})$, so the cross moments of levels and differences, divided by $T$, change by $O_p(T^{-1})$. Every moment in the statistic
+keeps its limit. (If the shocks are not symmetric, $(-1)^te_t$ alternates between two laws with the same variance; the limit theorems used hold for that case too.)
+With \texttt{pvalue = "simulate"} each simulated series is treated in the same way. Simulated sizes at the $5\%$ level lie between $0.049$ and $0.058$ at lengths $205$ and $400$ for
+levels $0$ and $10$ and starting values $0$ and $1{,}000$; at lengths $25$ to $50$ they are $0.059$ to $0.080$ with asymptotic
+and $0.050$ to $0.055$ with simulated p-values (\texttt{alternating\_size.py}).
+
+A root of $-1.02$ is rejected as well; for negative roots
+the two tails of the transformed series correspond to roots inside and outside the unit circle,
+not to the sign of the slope in the original series.
+
+A seasonal random walk $x_t=x_{t-4}+e_t$ has a unit root at one and three further unit roots.
+The plain test rejected it in every simulated sample for all settings tried except those with at least
+three lagged differences in the equivalent Dickey--Fuller regression ($k=2$, $p=1$: rejection rate
+$0.049$); Section~\ref{sec:dependence} has the corresponding results for period 12.
+
+\section{Several series}\label{sec:several}
+\subsection{The stacked rank test}
+For an $n$-dimensional series $Y$, \fn{stacked\_rank\_test} applies Johansen's trace test to
+$(Y_t,Y_{t-k})$. Rank at most $n+r$ there corresponds to at most $r$ cointegrating relations among
+the $n$ series, that is, at least $n-r$ common stochastic trends. With $p=k-1$ the statistics
+equal Johansen's for $Y$ with $2k-1$ lagged differences on every sample with full-rank
+regressions; for $p<k-1$ the two are asymptotically equivalent in a first-order model with
+independent shocks [T2], and can differ widely outside it.
+
+\paragraph{Calibration.} The tabulated laws (up to six common trends) are limits, and with several
+series they are reached slowly. With four independent Gaussian random walks and $T=200$, comparing the stacked statistic ($p=1$)
+with the tabulated 5\% value ($49.65$) rejected rank zero in $10.7\%$ of samples when the series
+started at zero and in $12.0\%$ when they had been running for 50 periods; the 5\% values
+simulated for those two designs are $53.9$ and $54.2$ (\texttt{explosive\_system\_power.py},
+8{,}000 systems). The package warns when there are fewer than $100n$
+observations and offers \texttt{pvalue = "simulate"}, which compares the statistic for the row
+with $m$ common trends with its law in systems of $m$ independent Gaussian random walks of the
+same length. That is exact for the first row ($r=0$) when the series are independent Gaussian
+random walks, and an approximation of the same kind as the tables for the other rows.
+
+\paragraph{Rank estimate.} The estimate is the first $r$ not rejected. The sequence stops at the
+first row without a p-value, and the estimate is then reported as unavailable; this happens with
+more than six series and tabulated p-values. If every row is rejected the estimate is $n$. Within
+the model of integrated series that means no common trend, but systems with roots above one are
+also rejected at every rank, so a full-rank estimate is not evidence of stationarity by itself.
+
+\paragraph{Power.} In a simulation with four series, $T=200$, and critical values simulated for the
+design (\texttt{explosive\_system\_power.py}), the stacked test was no more powerful than
+Johansen's test applied to the series directly: with all four roots $1.02$ the rejection rates
+were $0.99$ and $1.00$, with one root $1.02$ they were $0.75$ and $0.82$, and with all four roots
+$0.90$ they were $0.66$ and $0.94$ (stack with $p=1$; direct test without lagged differences).
+Both rejected systems with roots above one, where the smallest of four left-tailed
+Dickey--Fuller statistics did not ($0.00$); that benchmark looks at the other tail and is not a
+competitor there.
+
+\subsection{A joint two-sided test}\label{sec:joint}
+\fn{joint\_unit\_root\_test} gives one decision at one level about $n$ series taken together. The
+test looks for three departures from its null hypothesis: a further stationary combination of
+the series, a root above one, and a root below one. Three questions can be put to it.
+\begin{enumerate}[nosep]
+\item \emph{Are all series random walks, with no stationary combination among them?} This is the
+default, \texttt{rank = 0}.
+\item \emph{Are there $r$ stationary combinations and no more, the remaining $n-r$ trends being
+random walks?} \texttt{rank = r}. The series may then be cointegrated already, and the question
+is whether anything else is wrong.
+\item \emph{Which single series have a root different from one?} Every result carries p-values
+for each series and each tail, adjusted for having looked at all of them.
+\end{enumerate}
+The three departures are treated equally unless \texttt{weights} says otherwise.
+
+\paragraph{Statistics.} Three statistics are computed on the data: a system statistic $J$, the
+largest signed root $\max_jR_j$ and minus the smallest, $-\min_jR_j$, where $R_j$ is the signed
+lagged-series root of series $j$. $J$ reacts to a stationary combination beyond the $r$ that the
+null hypothesis allows, the other two to a single series whose root is above or below one. By
+default $J$ is Johansen's trace statistic for rank $r$ against a larger rank,
+$-T\sum_{i>r}\log(1-\hat\lambda_i)$, applied to the series directly (\texttt{vector = "direct"})
+with as many lagged differences as the signed roots use (\texttt{lags = p}); the trace statistic
+of the lag stack for rank at most $n+r$ can be used instead (\texttt{"stack"}), or none
+(\texttt{"none"}).
+
+\paragraph{Combination and weights.} The same three statistics are computed on \texttt{nsim}
+reference paths, described below for each question. Each statistic is replaced by its tail share
+$s_i$, the share of the \texttt{nsim}${}+1$ paths, the path itself included, on which it is at least as
+large. The test statistic of a path is $\min_is_i/w_i$
+with weights $w_i$, and the p-value is the share of the \texttt{nsim}${}+1$ paths whose test
+statistic is at most that of the data. With equal weights, the default, this amounts to taking
+the most extreme of the three. A departure with twice the weight of another is allowed
+twice the tail area before the test rejects, and weight zero leaves a departure out.
+\texttt{weights} takes three numbers in the order system statistic, upper tail, lower tail, or
+names (\texttt{c(upper = 2)} in R, \texttt{\{"upper": 2\}} in Python; a name left out keeps
+weight one). Only the ratios matter. The weights must be fixed before the data are seen: the
+p-value is valid for one choice made in advance, not for the best of several. Each of the three
+statistics has a path on which it is largest, so with $m$ statistics in use the joint p-value may be
+unable to go below $m/(\texttt{nsim}+1)$; the functions warn when that exceeds the level.
+
+\paragraph{Question 1: reference paths by common sign flips.} Multiply the differences of all
+series at each date by one random sign, the same for every series, and cumulate again. Suppose
+$Y_t=Y_{t-1}+e_t$ and the joint law of $(e_1,\dots,e_T)$ is unchanged when any subset of the
+vectors $e_t$ is multiplied by $-1$. Then the data and their sign-flipped copies are
+exchangeable, and the probability that the p-value is at most $\alpha$ is at most $\alpha$, in
+every sample size and for any weights. The condition holds when the $e_t$ are independent over
+time and each is symmetric about zero, whatever the dependence between the series at a date and
+whether or not the variances change over time; it also holds for conditionally symmetric
+volatility models such as Gaussian GARCH. No covariance matrix is estimated or assumed, and no
+table is used. The condition fails when the series drift, when the differences are serially
+dependent, and when the shocks are asymmetric; and the hypothesis is false by design when the
+series are already cointegrated, which is what question~2 is for.
+
+\paragraph{Question 1: size and power.} The design of \texttt{joint\_test\_study.py} is four
+series, 205 observations, 199 sign flips and the 5\% level. J+S is the default (direct system statistic with one lagged difference), V+S uses the lag stack,
+S the two signed roots only; J and V are the two system statistics alone, calibrated by the same
+sign flips.
+Innovations are Gaussian with correlation $0.5$ unless stated. In ``spread'' the combination
+$(1,1,-1,-1)/2$ of the series has the stated root, so the system is cointegrated but no single
+series is stationary. In ``rotated'' a system with one affected series is multiplied by a fixed
+orthogonal matrix, so that every observed series contains the affected component.
+\input{tables/joint.tex}
+\noindent What the table shows.
+\begin{enumerate}[nosep]
+\item \emph{Size.} Under the six nulls that satisfy the condition the default rejected between
+$4.0\%$ and $5.1\%$ of systems (standard error $0.5$ points). The test holds its level and is
+slightly conservative, because percentiles among 200 paths are discrete.
+\item \emph{When the condition fails.} Drift is not tolerated: a drift of $0.1$ shock standard
+deviations per period gives $8\%$, and $0.3$ gives $22\%$. First-order autocorrelated differences
+and skewed shocks did not disturb the default in these runs ($4.2\%$ to $4.8\%$), although the
+argument covers neither.
+\item \emph{Roots above one.} The three combinations are close ($0.37$, $0.36$, $0.41$ with one
+root $1.01$), and the signed roots alone are a few points ahead: adding a system statistic costs
+a little there. Either system statistic alone is weak ($0.13$ and $0.10$). For roots far above
+one the order reverses and the signed roots lose their power under sign flips; see question~3
+below.
+\item \emph{Stationary combinations.} When a combination of the series is stationary and no
+single series is (spread, root $0.80$), the signed roots have no power ($0.05$); the default has
+$0.24$, the stack variant $0.13$, and the direct system statistic alone $0.44$. With one root
+$0.90$ the default has $0.29$, against $0.24$ and $0.27$.
+\item \emph{The price of a joint test.} The default has power in every direction tried, and in
+each direction it gives some up: about half of what the system statistic alone achieves against
+the spread, a few points of what the signed roots alone achieve above one.
+\item \emph{Coordinates.} In the rotated rows the signed roots lose their power against a root
+below one ($0.05$), because no observed series is stationary any more.
+\end{enumerate}
+
+\paragraph{Lagged differences in the system statistic.} Sign flips remove serial dependence from
+the reference paths, so with serially dependent differences no version of the test is covered by
+the validity argument. The next table shows what happens (\texttt{joint\_test\_lags.py}; same
+design, signed roots included in every column; 2{,}000 systems in the first row and 1{,}000 in
+the others):
+\input{tables/joint_lags.tex}
+\noindent Without lagged differences the direct statistic is somewhat more powerful when the
+differences are independent, and rejects a third to three quarters of random-walk systems when
+they are autocorrelated. With one lagged difference, the default, the test kept its size under
+first-order autoregressive dependence. Under moving-average dependence every version
+over-rejects. With coefficient $-0.5$ the default rejects $27\%$ of random-walk systems, and two
+lagged differences or the stack about $7\%$. With differences $e_t-0.8e_{t-1}$ the signed roots
+themselves fail (Section~\ref{sec:dependence}), and so does any test built on them with sign
+flips.
+
+
+\paragraph{Serially dependent differences: reference paths from a fitted model.} With
+\texttt{null\_lags = q} the reference paths keep the serial dependence of the data. The model
+$\Delta Y_t=\sum_{i=1}^{q}\Gamma_i\Delta Y_{t-i}+\varepsilon_t$ is fitted by least squares, the
+residual vectors are multiplied by one random sign per date, and the fitted model is run forward
+from zero. This is a wild bootstrap under the null hypothesis: its p-value is an approximation
+and no longer exact. The statistics are not changed by \texttt{null\_lags}; they can be given
+more lagged differences as well (\texttt{k}, \texttt{p}, \texttt{lags}). The table compares the
+choices in the design of the previous table (\texttt{joint\_null\_lags\_study.py}; 1{,}000
+systems in each null row and 500 in each alternative, so standard errors up to $0.016$ and
+$0.022$).
+\input{tables/joint_null_lags.tex}
+\noindent What the table shows.
+\begin{enumerate}[nosep]
+\item A fitted null model repairs the size where sign flips fail. Under moving-average
+dependence with coefficient $-0.5$ the rejection rate falls from $0.27$ to $0.02$ with four
+lagged differences in the null model; with coefficient $-0.8$ it falls from $1.00$ to $0.04$ with
+eight, and four are not enough ($0.72$).
+\item More lagged differences in the statistics, with sign flips, repair the moderate case
+($0.04$) and not the strong one ($0.38$).
+\item The repair is paid for in power, most of all against a stationary combination. Against
+the spread with root $0.80$ the power falls from $0.21$ to $0.04$ and $0.02$ with a null model of
+four and of eight lagged differences, which is no power at all: a long autoregression in the
+differences imitates the dynamics of a cointegrated system, and the reference paths then
+resemble the data. Against a single root of $0.90$ the power falls from $0.29$ to $0.17$ and
+$0.11$. Against a root of $1.01$ a null model of four costs little ($0.34$ against $0.36$).
+\item With independent differences the fitted null models are conservative (about $0.03$).
+\item One lagged difference in the null model changes little: in a separate run the rejection
+rates stayed within \input{tables/joint_null1_maxdiff.tex} of those of the sign flips in every
+row, null or alternative (part~1 of \texttt{joint\_options\_study.py}).
+\end{enumerate}
+No choice is free. Look at the autocorrelation of the differences first and use the default
+when it is weak. For moderate dependence either repair holds the level, and more lagged
+differences in the statistics keep some power against a stationary combination ($0.10$ against
+$0.04$). For strong moving-average dependence only the long null model held the level here, and
+it can then say something about single roots only.
+
+\paragraph{Question 2: a null hypothesis with $r$ stationary combinations.} With
+\texttt{rank = r} the null model is
+\[\Delta Y_t=\alpha\,(\beta'Y_{t-1}+\rho)+\sum_{i=1}^{q}\Gamma_i\Delta Y_{t-i}+\varepsilon_t,\]
+where $\alpha$ and $\beta$ are $n\times r$ matrices: the $r$ combinations $\beta'Y_t$ are
+stationary around $-\rho$, and the series are driven by $n-r$ random-walk trends without drift.
+It is fitted to the standardized series by reduced-rank regression, which is Johansen's
+estimator with the rank imposed, with $q={}$\texttt{null\_lags}; by default $q$ is the number of
+lagged differences of the system statistic. Reference paths are generated as before: residual
+vectors times one random sign per date, the fitted model run forward from zero. This is the
+bootstrap of Cavaliere, Rahbek and Taylor (2012, 2014) for the trace statistic, in which every
+parameter is estimated under the null hypothesis, with two changes: random signs as multipliers
+and residuals that are not recentred, so that for $r=0$ and $q=0$ the procedure is exactly the
+sign-flip test. Their papers show that their bootstrap is asymptotically valid for the trace
+statistic. The two changes are not covered by their theorems as stated, and for the signed
+roots and for the combination of the three statistics there is no proof; the evidence for the
+procedure as implemented is the simulation below.
+
+If the fitted model has a root outside the unit circle (modulus above $1+10^{-6}$, the $n-r$ unit
+roots apart), paths generated from it would be explosive and would be a reference for nothing.
+The result is then \emph{inconclusive}: no p-value, no decision, no flagged series, a warning, and a note that
+says why. In Python the decision is \texttt{None} and in R \texttt{NA}; test for that first, because
+\texttt{not None} is true in Python. Rejecting in this case would be wrong: a true null whose stationary dynamics are close to a unit root often has an
+unstable estimate. With 100 observations and AR(1) differences of coefficient $0.99$ this happens in
+about $10\%$ of samples; the test rejects $5\%$ of all samples
+(\texttt{joint\_unstable\_null.py}). Three outcomes need two rates: the share of all samples that are rejected, which is
+the chance of being told to reject, and the share among the samples that get a decision. In this case they
+are $5.4\%$ and $5.9\%$. The second is not a size: the samples without a decision are not a random selection.
+
+The table is for four series, 205 observations, 199 reference paths, the 5\% level and
+\texttt{rank = 1} (\texttt{joint\_options\_study.py}, part~2). In ``spread'' the combination
+$(1,1,-1,-1)/2$ is stationary with the stated root. The alternatives start from the spread with
+root $0.80$ and either add a second stationary combination or give one of the remaining
+random-walk directions the stated root.
+\input{tables/joint_rank.tex}
+\noindent What the table shows.
+\begin{enumerate}[nosep]
+\item \emph{Size.} Under the null hypothesis the test rejected between $1.5\%$ and $3.8\%$ of
+systems: at most the level, and conservative, the more so the closer the stationary combination
+is to a random walk ($3.8\%$, $2.0\%$ and $1.5\%$ for roots $0.80$, $0.90$ and $0.95$).
+\item \emph{Fewer combinations than stated.} When there is no stationary combination and
+\texttt{rank = 1} is tested, the rejection rate is $0.02$. The test does not detect that the
+number is smaller than stated; in effect it tests ``at most $r$''. To find the number of
+stationary combinations, test $r=0,1,2,\dots$ in turn and stop at the first that is not
+rejected, as with Johansen's trace test.
+\item \emph{Power.} A second stationary combination with root $0.80$ is detected in $24\%$ of
+systems, which is the power of the default test against the first one. A remaining direction
+with root $0.90$ is detected in $7\%$, which is low. Against a direction with root $1.02$ the test
+decides seldom: $78\%$ of samples are inconclusive because the fitted model is explosive, and
+$5\%$ are rejected ($21\%$ of the few that are decided). A bootstrap from a fitted null model is therefore not a test against explosive
+roots; use \texttt{rank = 0} without \texttt{null\_lags} for that question.
+\end{enumerate}
+
+\paragraph{Question 3: which series.} For each series and each tail the result holds a p-value
+adjusted for having looked at all $n$ series and both tails, and lists as flagged the series
+whose adjusted p-value is at most the level. The two tails carry the weights of the two
+departures; a tail of weight zero is left out, which leaves $n$ statistics and a smaller
+adjustment. A stationary combination belongs to no single series and is never flagged. There are
+two ways to obtain these p-values, and they fail in different places.
+
+\emph{From the reference paths} (\texttt{series\_pvalue = "paths"}, the default). This is the
+single-step min-p method of Westfall and Young (1993): each signed root is replaced by its own
+tail area among the paths, and the adjusted p-value of a series is the share of paths in which
+the smallest of the $2n$ tail areas is at most the tail area observed for that series. With sign
+flips it is exact in the following sense. Let $I$ be a set of series that are random walks and
+whose differences, taken together as vectors, satisfy the sign condition of question~1 (symmetry of
+each series by itself is not enough). The probability
+that any series of $I$ is flagged is at most the level, whatever the other series are: the
+signed root of a series depends on that series alone, so the roots of $I$ and their copies are
+exchangeable, and taking the minimum over more statistics can only raise the adjusted p-values.
+With a fitted null model the statement rests on simulation.
+
+\emph{From the table} (\texttt{series\_pvalue = "table"}). Each signed root is referred to the
+tabulated law of the Dickey--Fuller $t$-ratio, as in \fn{ers\_lagged\_test}, and the $2n$
+p-values are multiplied by $2n$ (Bonferroni; weighted when the tail weights differ). This is
+an approximation motivated by the limit law, which holds under the assumptions of [T1], whatever the dependence
+between the series. The table itself is simulated, at lengths up to $2{,}000$ and without lagged
+differences, and is interpolated between lengths and held fixed beyond $2{,}000$, so its error does not vanish
+as the sample grows. The tabulated p-values stop at
+$0.001$, so that with equal weights and both tails no adjusted p-value is below $0.002n$ (in general, not
+below $\min(1,\,0.001\sum w/w_i)$, summed over the $n$ series and the tails in use).
+
+The table comes from \texttt{joint\_series\_study.py}: four series, 205 observations, 199 sign
+flips, the 5\% level, 2{,}000 systems in the first row and 1{,}000 in the others.
+``Upper only'' is the joint test with all the weight on the largest signed root.
+\input{tables/joint_series.tex}
+\noindent What the table shows.
+\begin{enumerate}[nosep]
+\item \emph{False flags.} With the reference paths a random-walk series was flagged in $2\%$ to
+$4\%$ of systems in every row: with or without an affected series beside it, with heavy-tailed
+shocks, and when the standard deviation doubles in mid-sample (the variance is then four times as large).
+With the table the rate is $3\%$ to $5\%$ when the variance is constant and $11.5\%$ in that case. The table is not robust to changing
+variances.
+\item \emph{A root far above one is not named by the reference paths.} The affected series is
+flagged in $91\%$ of systems when its root is $1.02$, in $77\%$ at $1.03$, in $17\%$ at $1.05$ and
+in almost none at $1.10$. The sign-flipped copies of a series that grows fast inherit its
+growing differences; each copy is dominated by its last few steps, large signed roots are then
+common among the copies, and the observed root is no longer unusual among them. The table has
+no such weakness ($93\%$, $99\%$, $100\%$ and $100\%$).
+\item \emph{The same weakness in the joint test.} With all the weight on the upper tail the
+joint test rejects $99.5\%$ of systems at root $1.05$ and $58\%$ at $1.10$. The default, which
+includes the system statistic, rejects $99.9\%$ and $97\%$. Under sign flips the signed roots
+alone should not be relied on when a root may be far above one; this is one reason for keeping
+the system statistic.
+\item \emph{Near one} the two methods are close, the table a little ahead: $0.41$ against $0.33$
+at root $1.01$, $0.24$ against $0.22$ at $0.90$, $0.81$ against $0.68$ at $0.80$. Naming the
+series costs power relative to rejecting: at root $1.01$ the joint test rejects in $38\%$ of
+systems.
+\end{enumerate}
+Which to use. The reference paths when variances may change, which is the usual case for
+financial series; the output prints the series with the largest and the smallest root, which is
+a guide when the joint test rejects and no series is flagged. The table when a fast-growing
+series is the concern and the variance is stable. Running both and reporting the one that flags
+more is not a valid procedure.
+
+\paragraph{Choosing the departures.} The same design with four sets of weights
+(\texttt{joint\_options\_study.py}, part~4; 2{,}000 systems under the null hypothesis, 1{,}000
+otherwise):
+\input{tables/joint_weights.tex}
+\noindent Every choice holds the level under the null hypothesis, as the argument says it must.
+Putting all the weight on the departure that is present raises the power: from $0.38$ to $0.47$
+for a root of $1.01$, from $0.31$ to $0.42$ for a root of $0.90$, and from $0.22$ to $0.44$ for the
+spread. Putting it on another departure loses the power. Equal weights are the choice when
+nothing is known about the direction.
+
+\paragraph{Interpretation.} A rejection says that the null hypothesis fails. The component
+p-values and the component named as furthest in its tail describe the sample and are not
+adjusted for having been selected; the adjusted statements are the joint p-value and the
+single-series p-values. The single-series p-values say nothing about stationary combinations,
+and a hypothesis \texttt{rank = r} that is not rejected has not been shown to hold. The maximum
+over series depends on the coordinates in which the series are recorded, as the rotated rows
+show; the system statistic does not.
+
+\section{Breaks in the trend}\label{sec:breaks}
+A trend that changes level or slope can look like a unit root (Perron, 1989), and a unit root with such a change
+can look like stationarity around a broken trend (Nunes, Newbold and Kuan, 1997; Lee and Strazicich, 2003). Whether a test may assume that there is no break
+under the unit-root null decides what a rejection means. This section covers one break at an
+unknown date; $T$ is the number of observations and shocks have variance one.
+
+\paragraph{The recommended test.} \fn{break\_test} works in three steps.
+\begin{enumerate}[nosep]
+\item \emph{Date.} Under the null the differences have one mean before the break, another after it,
+and a jump at the break. The date is the one at which these terms leave the smallest residual sum
+of squares (for several series, the smallest determinant of the residual covariance matrix).
+\item \emph{Statistic.} The residuals are cumulated to a detrended series, and the statistic is the
+$t$-ratio of its lagged level in a regression with the same terms and with lagged differences.
+This is the LM statistic of Lee and Strazicich (2003, 2013). For several series it is Johansen's
+trace statistic for rank zero of the detrended system.
+\item \emph{P-value.} The fitted null model is run again with the residuals of each date multiplied
+by a random sign, and the date and the number of lagged differences are chosen anew on each path. (With
+\texttt{date = "min"} the number chosen on the data is kept.) Values that differ only by rounding count as ties, in
+both tails. At the
+break itself the deviation from the mean is zero, as in the fit, where the impulse term fits that difference
+exactly; with all signs positive the recursion returns the data. If the fitted autoregression is unstable
+there are no valid paths, and the result is inconclusive: no p-value and no decision. If a regression has lost
+rank or fits exactly, on the data at any candidate date or on any path, the test stops with an error
+of its own class (\texttt{SingularRegressionError} in Python, \texttt{lagrank\_singular\_error} in R). No path is
+dropped or given a value. The statements on size below are for designs in which this did not happen.
+\end{enumerate}
+None of the three steps is new: Narayan and Popp (2010) choose dates by the significance of the
+break terms, and Cavaliere, Harvey, Leybourne and Taylor (2011) use the wild bootstrap with a
+possible break; Davidson and Flachaire (2008) give the reasons for random signs as its multipliers. The combination was chosen after a comparison of seven statistics and three
+calibrations (\texttt{replication/breaks/}). No theorem is claimed for it.
+
+\paragraph{Relation to the lagged-series test.} The identity behind this package survives break
+terms. If level, slope and impulse dummies are concentrated out of Johansen's regressions for the
+pair $(x_t,x_{t-k})$ with $p=k-1$, the second statistic is $n\log(1+t^2/\nu)$, where $t$ is the
+Dickey--Fuller $t$-ratio with the same dummies and $2k-1$ lagged differences. The largest rank
+statistic over a set of dates is therefore a monotone function of the largest $t^2$, at the same
+date (Lean: \texttt{lr\_sup\_eq}, \texttt{lr\_argmax\_iff}). The result of \fn{break\_test} holds the
+LM $t$-ratio after the same transformation as \texttt{lr}. That number is not the value of
+\fn{lagged\_series\_test} on the detrended series: the LM regression also partials out the break terms and loses
+the row of the break. Write $q$ for the number of lagged differences of the scalar regression and $p$ for that of the pair regression. If
+$q=2k-1$ is odd, the pair of cumulated residuals at lags $0$ and $k$ with $p=k-1$, the same terms and the same rows
+reproduces it at a given date (tested in both packages for $k=1,2,3$ and both models); for even $q$ there is no such $k$. The date
+with the smallest $t$-ratio, which \texttt{date = "min"} uses, need not be the date with the largest squared one. Also proved in Lean: with the dummies at date $b$, the
+regression data do not depend on the size of a break at $b$ (\texttt{tStat\_break\_invariant},
+\texttt{lm\_series\_break\_invariant}).
+
+\paragraph{The tests of the thesis and of Zivot and Andrews.} \fn{za\_test} takes the smallest
+Dickey--Fuller $t$-ratio over all dates; its null has no break. \fn{za\_lagged\_test} is Algorithm~2 of
+the thesis: reject if that test rejects or the lagged-series statistic exceeds $20.09$.
+\fn{hbpza\_test} is the hybrid Bai--Perron Zivot--Andrews test of the thesis and of Herranz, Gentle
+and Wang (2017): break dates by least squares (Bai and Perron, 1998, 2003), the Zivot--Andrews statistic in every segment, and
+their mean weighted by length. \fn{segment\_adf\_test} is the hybrid Bai--Perron ADF procedure,
+which labels every segment I(0) or I(1); it is a description and has no joint level.
+
+\paragraph{Comparison.} Rejection rates at the 5\% level, $T=200$, break at mid-sample, independent
+Gaussian shocks. ZA: model with both breaks, published critical value. HBPZA: critical values of the
+2017 paper. LS: Lee and Strazicich's smallest statistic over all dates, both breaks, no lagged
+differences, with the critical value for no break, taken from 20{,}000 separate samples. Standard errors are about
+$0.007$ (null rows of \fn{break\_test}), $0.02$ (its power rows), and in the other columns $0.004$ near $0.05$ and up to $0.008$ near
+$0.5$. The columns come from separate samples, and the programs for HBPZA and LS start a series at its first shock and not at
+zero, so differences of a few points between columns are not established. With root $1$ the rate should be $0.05$; with root
+$0.9$ it is power, not shown for ZA because its rejections are not evidence there.
+\input{tables/breaks_main.tex}
+\noindent
+\begin{enumerate}[nosep]
+\item ZA rejects true unit roots whenever the break is large. So does Algorithm~2, which rejects
+whenever ZA does. They should be used only if a break under the unit root can be excluded.
+\item HBPZA corrects most of this, as the thesis claimed. Its level depends on the size of the
+break: over the designs in \texttt{hbpza.txt} it rejected between $0.3\%$ and $10.9\%$ of true unit
+roots. Its power is low when there is a break. As in the thesis and the 2017 paper, only the first three estimated breaks are used if there are more; the result lists the dates
+used next to all dates found. Two choices are the package's own: the row of critical values goes by the number of breaks
+\emph{estimated}, while the published values were simulated for designs with 0, 1 and 2 breaks, and the last row also serves for
+three or more.
+\item LS is conservative when there is a break and loses power for it. Its critical value is calibrated without a break and
+does not enforce $5\%$ in the other rows. With no break it is about as powerful as \fn{break\_test} with BIC, and with a slope change of only $0.2$ more
+powerful; \fn{break\_test} is ahead once the slope change is $1$ or more or the level shifts by $10$.
+\item \fn{break\_test} was close to its level in the designs tried, which all have independent Gaussian shocks. Over 24 of them with $T=100$, $200$ and $500$,
+breaks at $0.25$, $0.5$ and $0.8$ of the sample, it rejected between $3.2\%$ and $7.0\%$ of true unit roots.
+Its power depends little on the break, except for slope changes of $0.2$, which are too small
+to be located and too large to be ignored.
+\item HBPZA and LS are computed here without lagged differences and without a choice of their
+number, which favours them in this design. The fair comparison with them is the BIC column, which
+almost always chooses zero.
+\end{enumerate}
+
+\paragraph{Lagged differences.} Rejection rates of \fn{break\_test} under a unit root, $T=200$, with
+other shocks than independent Gaussian ones:
+\input{tables/breaks_shocks.tex}
+\noindent Changing variances, heavy tails, skewness and autoregressive dependence do no harm. Lagged differences approximate a
+moving average only if their number grows with the sample (Said and Dickey, 1984). A negative
+moving average does, as for every test of this family (Schwert, 1989): with AIC the rate is $8\%$ at $-0.5$
+and $14\%$ to $32\%$ at $-0.8$, where the series is close to stationary noise. BIC is worse there and has more power
+elsewhere. AIC is the default because a test should first hold its level. If the differences
+show no negative first autocorrelation, \texttt{lags = "bic"} is the better choice, decided before
+the test is run.
+
+\paragraph{Several series.} With a matrix the null is that all series are random walks, that no
+combination is stationary, and that breaks, if any, share one date. For three series with $T=200$ the
+rejection rate under the null was $4.0\%$ to $6.0\%$ (AIC), and with one stationary series or one stationary
+combination of root $0.8$ it was $60\%$ to $66\%$. Breaks at different dates and a null of positive rank are not
+covered. For known dates see Johansen, Mosconi and Nielsen (2000).
+
+\paragraph{Limits.} One break. With two opposite slope changes a true unit root was rejected in $0\%$ and $2.6\%$ of
+samples (slope changes of $1$ and $0.3$); power with two breaks was not simulated and must be expected to be low. The date is not a confidence statement. The statement of the null is a unit
+root with or without a break, so a rejection does not say that there was a break.
+
+\section{Reversion outside a band}\label{sec:threshold}
+In a threshold autoregression (SETAR) a series can behave like a random walk while it is near its
+centre and be pulled back when it is far away. \fn{threshold\_test} regresses the differences on a
+constant and on the distances of $x_{t-1}$ below and above a band, and takes the largest $F$ over bands
+between the $q$-th and $(1-q)$-th sample quantiles. Tests of this kind and their limit laws are
+due to Caner and Hansen (2001) and Kapetanios and Shin (2006). Exact tests of a random walk that rest on symmetry alone are
+due to Luger (2003). What the package adds is the same idea for this statistic: the p-value is the share of sign-flipped copies of the differences, the data included, with a statistic at least as
+large. The ranking uses the partial $R^2$, which orders fits as $F$ does for a given length and stays bounded. When levels are tied, as in
+discrete data, the two regressors of a band can be linearly dependent; such a band scores zero, on the
+data and on every copy alike, and if no band can be fitted the p-value is one and the result says that the
+sample is uninformative. For a random walk without drift whose increments are independent and symmetric about zero,
+the paths are exchangeable, and the p-value is valid in every sample size (the chance of a value at or below any level is at most
+that level) although the band was searched for. This holds also when different bands can be fitted on different paths, because the rule
+is the same on all of them; it does not hold for a sign matrix or a set of quantiles chosen after looking at the data (the last step is \texttt{rank\_pvalue\_level} in Lean). The null rejection rate was $4.3\%$ to
+$5.8\%$ with Gaussian, $t(3)$ and GARCH shocks, a tripled standard deviation and a drift of $0.1$, and $1.2\%$ with autoregressive
+increments, for which the argument does not hold. With tied levels it was $4.2\%$ to $5.6\%$ (steps of $\pm1$, and steps that
+are zero with probability $0.8$; lengths 50 and 200).
+
+Power depends on the pull. With $T=200$, a band of $\pm6$ and root $0.5$ outside it the test rejects in
+$47\%$ of samples and the Dickey--Fuller test in $16\%$; with a band of $\pm3$ and root $0.9$ both reject in
+$18\%$. The thesis (Section 3.1.16) simulated ordinary unit-root tests and one threshold test on such
+series; that comparison has not been repeated.
+
+\section{Validation}\label{sec:validation}
+\begin{itemize}[nosep]
+\item Both packages are tested against the same reference files: fixed series, 32 settings of the
+main test, the stacked test, the extensions, 105 cases of the ERS and combined tests, and the
+joint test with stored sign flips, including eight settings of its options (weights, null models
+with lagged differences and with positive rank, both system statistics, tabulated single-series p-values). R and Python agree to
+$10^{-8}$ on statistics and tabulated p-values; the joint p-values and the adjusted
+single-series p-values agree to $10^{-12}$.
+\item The identities for $p=k-1$ are checked on unit-root, stationary and explosive series in all
+three deterministic cases.
+\item In Python the statistic is checked against \texttt{statsmodels}' Johansen routine. In R it
+is checked against \texttt{urca::ca.jo} applied to the lag pair, the construction used in the
+thesis; the script is \texttt{native\_urca\_check.R} in \texttt{replication/oracle/}.
+\item The ERS statistics are checked against \textsf{urca} and \textsf{arch}, against the C program that
+simulated their tables (\texttt{tools/ers\_tables.c}), against the published critical values of
+Elliott, Rothenberg and Stock, and for invariance to the deterministic terms.
+\item The options of the joint test are tested for what they must satisfy by construction:
+weights enter only through their ratios, one departure alone returns that component's p-value,
+the bootstrap is invariant to units, shifts and the order of the series, the fitted null model
+recovers a known cointegrated system, and an adjusted single-series p-value is never below the
+one-series, one-tail p-value.
+\item There are tests for invariance to shifts and units,
+underdetermined regressions, rank selection without p-values, short series, invalid arguments,
+conflicting p-values, labels, censoring, and a binomial acceptance band for size.
+\item The asymptotic tables are compared with the squares of MacKinnon's (2010) one-sided values,
+which are lower bounds for the quantiles of the squared law and nearly attained with a constant
+or a trend; they agree to about $0.01$ (\texttt{tools/make\_tables\_output.txt}).
+\item Passing these tests does not certify calibration. The sizes in this guide come from the
+simulations in \texttt{replication/}; \texttt{replication/run\_all.sh} lists every invocation,
+each script has its own seeded random stream, the output is saved in
+\texttt{replication/output/}, and \texttt{tools/guide\_tables.py} writes the tables of this guide
+from that output.
+\item The break tests: the LM statistic, the date and the trace are checked against regressions written out in
+full, \fn{za\_test} against \textsf{urca}'s \texttt{ur.za} (statistic and date, three models, with and without
+lagged differences; candidate dates whose ramp is collinear with the trend are left out here) and against \textsf{statsmodels} regressions, and R against Python on 46 stored cases.
+\item Degenerate and extreme data have tests in both languages: singular systems, trends without noise, copies of the data as ties,
+undefined reference paths, unstable null models, near-perfect correlation, lagged differences that are collinear with the trend, extreme
+units, levels and drifts, and the threshold test over all $256$ sign vectors of one path.
+\item The C programs for ZA and HBPZA agree with the package path by path on 60 series to $10^{-11}$
+(\texttt{replication/breaks/c\_check.py}).
+\item R against Python on 149 awkward series (exact trends and cycles, ties, tiny noise, huge levels and drifts, explosive roots) and 57
+settings of the tests, $8{,}493$ outcomes (\texttt{tools/parity\_sweep}). Both give the same value or stop with the
+same class of error, with the same decisions, except in about $40$ cases: series that are exact up to noise of $10^{-7}$ or less, or that have a drift
+of $10^9$ shocks per date. There the values differ by less than $10^{-3}$ relative to their size, and by up to $3\%$ for statistics in the thousands
+on exact cycles and cubics.
+\item A level, a drift (where a trend is fitted), a change of sign or a change of units must not change a result. This is checked for 75
+settings of the tests on random walks with integer values, for which these changes are exact, $2{,}976$ comparisons for each
+seed in each language (\texttt{tools/invariance\_sweep.py} and \texttt{.R}). Dates, lags and p-values that count paths must agree exactly, the other
+numbers to $10^{-8}$ plus $10^{-14}$ times the drift. There are no differences; at drifts of $10^8$ shocks per date and more some
+tests stop with an error because too few digits are left.
+\item Python: 208 tests. R: nine test scripts, run by \texttt{R CMD check}.
+\texttt{R CMD check --as-cran} on R 4.6.2 (Ubuntu 24.04) reports no errors and no warnings, and one
+note (new submission). It has not been run on Windows, macOS or R-devel.
+\end{itemize}
+
+\section{Theory documents}\label{sec:theory}
+\begin{description}[style=nextline,leftmargin=1.2em]
+\item[{[T1]}] \emph{A unit root as a cointegration rank: the lagged-series test and the
+squared Dickey--Fuller law.} Statement, complete written proof, the signed root, correspondence
+with the Lean~4 proof (de Moura and Ullrich, 2021; The mathlib Community, 2020), prior work, and simulations for the single-series test
+(\texttt{unit\_root\_as\_rank.pdf}).
+\item[{[T2]}] \emph{Stacking a system with its own lag leaves Johansen's rank test unchanged: an
+exact identity and an asymptotic equivalence.} Proofs for $p=k-1$ and $p<k-1$
+(\texttt{vector\_version.pdf}).
+\end{description}
+
+\section*{Acknowledgements}
+Claude Fable 5.2 and Claude Opus 5.6 (Anthropic) were used for coding and for
+drafting this guide, under the author's
+direction. ChatGPT 6.3 Astra (OpenAI) and Gemini 4 Neon (Google) were used for reviews;
+the calibration of the joint test by sign flips was suggested in one of them.
+Responsibility for the content rests with the author.
+
+\begin{small}
+\section*{References}
+\sloppy\setlength{\parindent}{0pt}\setlength{\parskip}{2pt}\everypar{\hangindent=1.5em}
+Bai, J. and Perron, P. (1998). Estimating and testing linear models with multiple structural changes. \emph{Econometrica} 66(1), 47--78.\par
+Bai, J. and Perron, P. (2003). Computation and analysis of multiple structural change models. \emph{Journal of Applied Econometrics} 18, 1--22.\par
+Caner, M. and Hansen, B.E. (2001). Threshold autoregression with a unit root. \emph{Econometrica} 69(6), 1555--1596.\par
+Cavaliere, G., Harvey, D.I., Leybourne, S.J. and Taylor, A.M.R. (2011). Testing for unit roots in the presence of a possible break in trend and nonstationary volatility. \emph{Econometric Theory} 27(5), 957--991.\par
+Cavaliere, G., Rahbek, A. and Taylor, A.M.R. (2012). Bootstrap determination of the co-integration rank in vector autoregressive models. \emph{Econometrica} 80(4), 1721--1740.\par
+Cavaliere, G., Rahbek, A. and Taylor, A.M.R. (2014). Bootstrap determination of the co-integration rank in heteroskedastic VAR models. \emph{Econometric Reviews} 33(5--6), 606--650.\par
+Davidson, R. and Flachaire, E. (2008). The wild bootstrap, tamed at last. \emph{Journal of Econometrics} 146(1), 162--169.\par
+Dickey, D.A. and Fuller, W.A. (1979). Distribution of the estimators for autoregressive time series with a unit root. \emph{Journal of the American Statistical Association} 74, 427--431.\par
+Elliott, G., Rothenberg, T.J. and Stock, J.H. (1996). Efficient tests for an autoregressive unit root. \emph{Econometrica} 64(4), 813--836.\par
+Herranz, E. (2016). \emph{New Unit Root Tests to Decrease Spurious Results with Applications in Finance and Temperature Anomalies}. PhD dissertation, George Mason University.\par
+Herranz, E. (2017). Unit root tests. \emph{WIREs Computational Statistics} 9(3), e1396. \url{https://doi.org/10.1002/wics.1396}.\par
+Herranz, E., Gentle, J. and Wang, G. (2017). Unit roots in time series with changepoints. \emph{International Journal of Statistics and Probability} 6(6), 127--140. \url{https://doi.org/10.5539/ijsp.v6n6p127}.\par
+Johansen, S. (1995). \emph{Likelihood-Based Inference in Cointegrated Vector Autoregressive Models}. Oxford University Press.\par
+Johansen, S., Mosconi, R. and Nielsen, B. (2000). Cointegration analysis in the presence of structural breaks in the deterministic trend. \emph{Econometrics Journal} 3(2), 216--249.\par
+Kapetanios, G. and Shin, Y. (2006). Unit root tests in three-regime SETAR models. \emph{Econometrics Journal} 9(2), 252--278.\par
+Lee, J. and Strazicich, M.C. (2003). Minimum Lagrange multiplier unit root test with two structural breaks. \emph{Review of Economics and Statistics} 85(4), 1082--1089.\par
+Lee, J. and Strazicich, M.C. (2013). Minimum LM unit root test with one structural break. \emph{Economics Bulletin} 33(4), 2483--2492.\par
+Luger, R. (2003). Exact non-parametric tests for a random walk with unknown drift under conditional heteroscedasticity. \emph{Journal of Econometrics} 115(2), 259--276.\par
+Ljung, G.M. and Box, G.E.P. (1978). On a measure of lack of fit in time series models. \emph{Biometrika} 65(2), 297--303.\par
+Lo, A.W. and MacKinlay, A.C. (1988). Stock market prices do not follow random walks: evidence from a simple specification test. \emph{Review of Financial Studies} 1(1), 41--66.\par
+MacKinnon, J.G. (2010). Critical values for cointegration tests. Queen's Economics Department Working Paper 1227.\par
+The mathlib Community (2020). The Lean mathematical library. In \emph{Proceedings of CPP 2020}, 367--381. ACM.\par
+de Moura, L. and Ullrich, S. (2021). The Lean 4 theorem prover and programming language. In \emph{Automated Deduction -- CADE 28}, LNAI 12699, 625--635. Springer.\par
+Narayan, P.K. and Popp, S. (2010). A new unit root test with two structural breaks in level and slope at unknown time. \emph{Journal of Applied Statistics} 37(9), 1425--1438.\par
+Nunes, L.C., Newbold, P. and Kuan, C.-M. (1997). Testing for unit roots with breaks: evidence on the great crash and the unit root hypothesis reconsidered. \emph{Oxford Bulletin of Economics and Statistics} 59(4), 435--448.\par
+Perron, P. (1989). The great crash, the oil price shock, and the unit root hypothesis. \emph{Econometrica} 57(6), 1361--1401.\par
+Phillips, P.C.B., Wu, Y. and Yu, J. (2011). Explosive behavior in the 1990s Nasdaq: when did exuberance escalate asset values? \emph{International Economic Review} 52(1), 201--226.\par
+Said, S.E. and Dickey, D.A. (1984). Testing for unit roots in autoregressive-moving average models of unknown order. \emph{Biometrika} 71(3), 599--607.\par
+Schwert, G.W. (1989). Tests for unit roots: a Monte Carlo investigation. \emph{Journal of Business \& Economic Statistics} 7(2), 147--159.\par
+Westfall, P.H. and Young, S.S. (1993). \emph{Resampling-Based Multiple Testing}. Wiley.\par
+Zivot, E. and Andrews, D.W.K. (1992). Further evidence on the Great Crash, the oil-price shock, and the unit-root hypothesis. \emph{Journal of Business \& Economic Statistics} 10(3), 251--270.\par
+\end{small}
+\end{document}

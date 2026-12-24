@@ -1,0 +1,17 @@
+\begin{center}\small
+\begin{tabular}{lcccccccc}
+\toprule
+ & \multicolumn{4}{c}{$T=200$} & \multicolumn{4}{c}{$T=800$}\\
+Increments & $\lambda_1$ & Ljung--Box & var.\ ratio & LR & $\lambda_1$ & Ljung--Box & var.\ ratio & LR\\
+\midrule
+i.i.d.\ Gaussian & 0.05 & 0.05 & 0.05 & 0.048 & 0.05 & 0.05 & 0.05 & 0.053\\
+i.i.d.\ Student $t_5$ & 0.04 & 0.05 & 0.05 & 0.046 & 0.05 & 0.05 & 0.05 & 0.055\\
+i.i.d.\ exponential & 0.05 & 0.04 & 0.04 & 0.041 & 0.05 & 0.05 & 0.04 & 0.047\\
+GARCH(1,1) & 0.09 & 0.11 & 0.08 & 0.058 & 0.09 & 0.13 & 0.09 & 0.059\\
+autoregressive, $-0.3$ & 0.97 & 0.97 & 0.97 & 0.054 & 1.00 & 1.00 & 1.00 & 0.060\\
+autoregressive, $-0.1$ & 0.27 & 0.21 & 0.28 & 0.050 & 0.80 & 0.66 & 0.73 & 0.053\\
+autoregressive, $+0.1$ & 0.27 & 0.18 & 0.16 & 0.054 & 0.80 & 0.65 & 0.67 & 0.052\\
+autoregressive, $+0.3$ & 0.98 & 0.95 & 0.95 & 0.056 & 1.00 & 1.00 & 1.00 & 0.057\\
+\bottomrule
+\end{tabular}
+\end{center}
