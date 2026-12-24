@@ -2,7 +2,9 @@
 
 Python implementation of the lagged-series unit-root test (Herranz, 2016), its combination with
 the tests of Elliott, Rothenberg and Stock, and versions for several series. A package with the
-same functions, tables and numerical results exists for R. Version 0.8.5 (draft).
+same functions, tables and numerical results exists for R. Version 0.8.5. The guide, the theory notes, the proofs and the
+simulations are at https://github.com/edherranz/lagrank and are archived at
+https://doi.org/10.5281/zenodo.25612584.
 
 ## The test
 
@@ -86,6 +88,11 @@ and, if installed, `arch`.
 The package guide (a PDF in the source repository) describes every function, the choices, and the simulation
 evidence, and two theory notes give the proofs. The source repository also holds the Lean proof
 project and the scripts that reproduce every table.
+
+## How to cite
+
+Herranz, E. (2026). *lagrank: Lag-pair rank tests for unit roots* (version 0.8.5) [Software, guide, theory notes and Lean proofs].
+Zenodo. https://doi.org/10.5281/zenodo.25612584
 
 ## Author and acknowledgements
 

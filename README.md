@@ -3,7 +3,7 @@
 Parallel R and Python implementations of the lagged-series unit-root test (Herranz, 2016), with a
 combination with the tests of Elliott, Rothenberg and Stock, versions for several series,
 simulated critical values, and test suites and replication scripts for every number quoted in the
-accompanying notes. Version 0.8.5, 24 December 2026. Status: draft, not submitted to CRAN or PyPI.
+accompanying notes. Version 0.8.5, 24 December 2026. DOI: https://doi.org/10.5281/zenodo.25612584
 
 ## What the test does
 
@@ -223,14 +223,14 @@ The Lean project and the Python code are deliberately not inside the R package. 
 used only as a numerical oracle: `replication/oracle/` holds the script that ran it and its
 numerical output; none of its code is in the packages.
 
-## Before release
+## Limits
 
-The maintainer address and the licence (MIT) were settled by the owner on 20 December 2026. These
-still need the owner and cannot be settled in the code:
+No statistician has refereed the proofs or the code. The packages were tested on Linux only, not on Windows, macOS or R-devel.
 
-- `R CMD check` on Windows, macOS and R-devel; check that the package name is free on CRAN and PyPI.
-- Independent checking: no statistician has refereed the proofs or the code.
-- Release dates and DOIs in `CITATION.cff` and `r/lagrank/inst/CITATION` once archives exist.
+## How to cite
+
+Herranz, E. (2026). *lagrank: Lag-pair rank tests for unit roots* (version 0.8.5) [Software, guide, theory notes and Lean proofs].
+Zenodo. https://doi.org/10.5281/zenodo.25612584
 
 ## Author and acknowledgements
 

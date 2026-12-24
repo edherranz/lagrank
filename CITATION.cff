@@ -1,8 +1,9 @@
-# Not yet released. Add "date-released" and the DOIs when the software and the notes are deposited.
 cff-version: 1.2.0
 message: "If you use this software, please cite it and the theory note."
 title: "lagrank: lag-pair rank tests for unit roots"
 version: 0.8.5
+doi: 10.5281/zenodo.25612584
+date-released: "2026-12-24"
 authors:
   - family-names: Herranz
     given-names: Edward
