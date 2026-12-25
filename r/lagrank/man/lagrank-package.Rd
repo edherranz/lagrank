@@ -2,7 +2,7 @@
 \alias{lagrank-package}
 \alias{lagrank}
 \docType{package}
-\title{Lag-Pair Rank Tests for Unit Roots}
+\title{Unit-Root Tests from Lag Pairs and for Series with Breaks}
 \description{
 Unit-root tests obtained by applying Johansen's cointegration rank test to a series paired with its
 own lag (Herranz, 2016), with versions for several series, tests that allow a break in the trend, a test
@@ -10,7 +10,21 @@ against threshold reversion, and the combination with the tests of Elliott, Roth
 }
 \details{
 Start with \code{\link{lagged_series_test}} for one series, \code{\link{joint_unit_root_test}} for several,
-and \code{\link{break_test}} if the trend may have a break. The guide is at
+and \code{\link{break_test}} if the trend may have a break.
+
+The tests differ in their null hypotheses, so two of them can disagree on the same series without either being wrong:
+\itemize{
+\item \code{\link{lagged_series_test}}, \code{\link{ers_lagged_test}} and \code{\link{ers_test}}: a unit root without a break. The first
+two reject for roots below one and above one, the third for roots below one.
+\item \code{\link{break_test}}: a unit root with or without one break in the trend.
+\item \code{\link{za_test}}: a unit root without a break; a unit root with a break also leads to rejection.
+\item \code{\link{threshold_test}}: a random walk without drift whose increments are independent and symmetric.
+\item \code{\link{joint_unit_root_test}}: several random walks without cointegration, or with a stated number of stationary combinations.
+}
+Only \code{\link{lagged_series_test}} is the lagged-series test; please cite the others by their own sources. Choose the
+test before looking at the results: reporting the one test of several that rejects gives a false-rejection rate above the stated level.
+
+The guide is at
 \code{system.file("guide", "lagrank-guide.pdf", package = "lagrank")}.
 }
 \author{

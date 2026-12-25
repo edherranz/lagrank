@@ -1,4 +1,7 @@
-"""lagrank: lag-pair rank tests for unit roots (lagged-series test of Herranz, 2016).
+"""lagrank: unit-root tests from lag pairs and for series with breaks.
+
+The lagged-series test of Herranz (2016) is `lagged_series_test`. The tests for breaks, the ERS tests and the threshold test
+have other null hypotheses; the README and the guide compare them.
 
 Author: Edward Herranz. Claude Fable 5.2 and Claude Opus 5.6 (Anthropic) were used for coding and drafting,
 ChatGPT 6.3 Astra (OpenAI) and Gemini 4 Neon (Google) for reviews.
@@ -17,7 +20,7 @@ from .joint import JointResult, joint_unit_root_test
 from .breaks import (BreakTestResult, PublishedBreakResult, ThresholdResult, bai_perron, break_test, hbpza_test,
                      segment_adf_test, threshold_test, za_lagged_test, za_test)
 
-__version__ = "0.8.5"
+__version__ = "0.8.6"
 __all__ = ["lagged_series_test", "stacked_rank_test", "partner_test", "first_eigenvalue_test",
            "rolling_lagged_test", "alternating_root_test", "ma_weights", "lag_weights",
            "ers_lagged_test", "ers_test", "signed_root", "gls_detrend", "ers_critical_values",

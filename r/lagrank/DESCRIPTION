@@ -1,22 +1,23 @@
 Package: lagrank
 Type: Package
-Title: Lag-Pair Rank Tests for Unit Roots
-Version: 0.8.5
+Title: Unit-Root Tests from Lag Pairs and for Series with Breaks
+Version: 0.8.6
 Authors@R: person("Edward", "Herranz", role = c("aut", "cre"), email = "ed.herranz@gmail.com")
-Description: A two-sided unit-root test obtained by applying Johansen's cointegration rank test
-    to a series paired with its own lag (the lagged-series test of Herranz, 2016; see also
-    Herranz, 2017 <doi:10.1002/wics.1396>). A series with a
-    unit root is cointegrated with its lag, so the rank test on the pair is a unit-root test. For
-    independent, identically distributed increments, a constant and a fixed number of lagged
-    differences its asymptotic null distribution is that of the squared Dickey-Fuller t-ratio. It rejects in either
-    tail, for autoregressive roots below one and above one. Includes the version for several
-    series stacked with their lags, a joint two-sided test for several series calibrated by
-    sign flips or by a bootstrap under a null hypothesis of given cointegration rank, simulated
-    critical values and p-values, the identity with the augmented Dickey-Fuller statistic,
-    unit-root tests that allow a break in the trend, among them those of Herranz, Gentle and
-    Wang (2017) <doi:10.5539/ijsp.v6n6p127>, a test against threshold reversion,
-    and the combination with the point-optimal and DF-GLS tests of
-    Elliott, Rothenberg and Stock (1996) <doi:10.2307/2171846>.
+Description: A family of unit-root tests. The main one is a two-sided test obtained by applying
+    Johansen's cointegration rank test to a series paired with its own lag (the lagged-series
+    test of Herranz, 2016; see also Herranz, 2017 <doi:10.1002/wics.1396>). A series with a
+    unit root is cointegrated with its lag, so the rank test on the pair is a unit-root test.
+    For independent, identically distributed increments, a constant and a fixed number of
+    lagged differences its asymptotic null distribution is that of the squared Dickey-Fuller
+    t-ratio. It rejects in either tail, for autoregressive roots below one and above one.
+    Includes the version for several series stacked with their lags, a joint two-sided test for
+    several series calibrated by sign flips or by a bootstrap under a null hypothesis of given
+    cointegration rank, simulated critical values and p-values, and the identity with the
+    augmented Dickey-Fuller statistic. Related tests with other null hypotheses are included:
+    unit-root tests for series whose trend may break, among them those of Herranz, Gentle and
+    Wang (2017) <doi:10.5539/ijsp.v6n6p127>, a test against threshold reversion, and the
+    point-optimal and DF-GLS tests of Elliott, Rothenberg and Stock (1996)
+    <doi:10.2307/2171846>, alone and combined with the main test.
 License: MIT + file LICENSE
 URL: https://github.com/edherranz/lagrank
 BugReports: https://github.com/edherranz/lagrank/issues

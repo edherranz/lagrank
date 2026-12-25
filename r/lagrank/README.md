@@ -1,10 +1,11 @@
-# lagrank: lag-pair rank tests for unit roots
+# lagrank: unit-root tests from lag pairs and for series with breaks
 
 R implementation of the lagged-series unit-root test (Herranz, 2016), its combination with
-the tests of Elliott, Rothenberg and Stock, and versions for several series. A package with the
-same functions, tables and numerical results exists for Python. Version 0.8.5. The guide, the theory notes, the proofs and the
+the tests of Elliott, Rothenberg and Stock, versions for several series, and related tests for series
+with breaks. A package with the
+same functions, tables and numerical results exists for Python. Version 0.8.6. The guide, the theory notes, the proofs and the
 simulations are at https://github.com/edherranz/lagrank and are archived at
-https://doi.org/10.5281/zenodo.25612584.
+https://doi.org/10.5281/zenodo.25612583.
 
 ## The test
 
@@ -19,6 +20,30 @@ the pair, after regression on a constant and p lagged differences. Under a unit 
 independent increments the statistic differs from the square of the Dickey–Fuller t-ratio by a term
 that vanishes in probability, so its critical values are quantiles of the squared Dickey–Fuller
 law and the test is two-sided: it rejects for autoregressive roots below one and above one.
+
+## Which test should I use?
+
+The package holds a family of unit-root tests, not one test in several forms. The tests differ in what they
+take as the null hypothesis and in what a rejection points to, so two of them can disagree on the same series without
+either being wrong.
+
+| Your question | Function | Null hypothesis | A rejection points to | Source |
+|---|---|---|---|---|
+| Does one series have a unit root? No break is suspected. | `lagged_series_test` | unit root, no break | a root below one or above one | Herranz (2016) |
+| The same, with more power against roots below one | `ers_lagged_test` | unit root, no break | a root below one or above one; the tail is named | Elliott, Rothenberg and Stock (1996) with Herranz (2016) |
+| The same, against roots below one only | `ers_test` | unit root, no break | a root below one | Elliott, Rothenberg and Stock (1996) |
+| The level or slope may have changed once, at an unknown date | `break_test` | unit root, **with or without** a break | stationarity around a trend that may have a break | known ingredients, combined here |
+| The same, and a unit root **with** a break can be excluded beforehand | `za_test` | unit root, **no** break | stationarity around a broken trend, or a unit root with a break | Zivot and Andrews (1992) |
+| Reproduce the break procedures of the thesis and the 2017 paper | `za_lagged_test`, `hbpza_test`, `segment_adf_test` | see the guide | see the guide | Herranz (2016); Herranz, Gentle and Wang (2017) |
+| Is the series pulled back only when it is far from its centre? | `threshold_test` | random walk without drift, independent symmetric increments | reversion outside a band, or another departure from that null | known ingredients, combined here |
+| Are several series all random walks, without cointegration? | `joint_unit_root_test` | random walks, no cointegration (`rank = 0`) | a root below one, a root above one, or cointegration | combined here |
+| How many stationary combinations do several series have? | `stacked_rank_test` | at most r of them | more than r | Johansen (1995), applied to lag pairs |
+
+- **"The lagged-series test"** means `lagged_series_test`. The break tests, the ERS tests and `threshold_test` are different
+  tests; please cite each by its own source.
+- **Choose the test before looking at the results.** Running several tests and reporting the one that rejects gives a
+  false-rejection rate above the stated level. If you run more than one, report them all.
+- **The package is not a complete collection.** It has no KPSS and no Phillips-Perron test, for example.
 
 ## Functions
 
@@ -87,8 +112,8 @@ project and the scripts that reproduce every table.
 
 ## How to cite
 
-Herranz, E. (2026). *lagrank: Lag-pair rank tests for unit roots* (version 0.8.5) [Software, guide, theory notes and Lean proofs].
-Zenodo. https://doi.org/10.5281/zenodo.25612584
+Herranz, E. (2026). *lagrank: Unit-root tests from lag pairs and for series with breaks* (version 0.8.6) [Software, guide, theory notes and Lean proofs].
+Zenodo. https://doi.org/10.5281/zenodo.25612583
 
 ## Author and acknowledgements
 

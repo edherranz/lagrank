@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "lagrank"
-version = "0.8.5"
-description = "Lag-pair rank tests for unit roots: a two-sided unit-root test from Johansen's rank test on a series and its own lag"
+version = "0.8.6"
+description = "Unit-root tests from lag pairs (Johansen's rank test on a series and its own lag), with related tests for breaks, thresholds and several series"
 readme = "README.md"
 requires-python = ">=3.9"
 license = "MIT"

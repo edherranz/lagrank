@@ -1,11 +1,35 @@
-# lagrank: lag-pair rank tests for unit roots
+# lagrank: unit-root tests from lag pairs and for series with breaks
 
 Parallel R and Python implementations of the lagged-series unit-root test (Herranz, 2016), with a
 combination with the tests of Elliott, Rothenberg and Stock, versions for several series,
-simulated critical values, and test suites and replication scripts for every number quoted in the
-accompanying notes. Version 0.8.5, 24 December 2026. DOI: https://doi.org/10.5281/zenodo.25612584
+tests for series with breaks, simulated critical values, and test suites and replication scripts for every number quoted in the
+accompanying notes. Version 0.8.6, 25 December 2026. DOI: https://doi.org/10.5281/zenodo.25612583
 
-## What the test does
+## Which test should I use?
+
+The package holds a family of unit-root tests, not one test in several forms. The tests differ in what they
+take as the null hypothesis and in what a rejection points to, so two of them can disagree on the same series without
+either being wrong.
+
+| Your question | Function | Null hypothesis | A rejection points to | Source |
+|---|---|---|---|---|
+| Does one series have a unit root? No break is suspected. | `lagged_series_test` | unit root, no break | a root below one or above one | Herranz (2016) |
+| The same, with more power against roots below one | `ers_lagged_test` | unit root, no break | a root below one or above one; the tail is named | Elliott, Rothenberg and Stock (1996) with Herranz (2016) |
+| The same, against roots below one only | `ers_test` | unit root, no break | a root below one | Elliott, Rothenberg and Stock (1996) |
+| The level or slope may have changed once, at an unknown date | `break_test` | unit root, **with or without** a break | stationarity around a trend that may have a break | known ingredients, combined here |
+| The same, and a unit root **with** a break can be excluded beforehand | `za_test` | unit root, **no** break | stationarity around a broken trend, or a unit root with a break | Zivot and Andrews (1992) |
+| Reproduce the break procedures of the thesis and the 2017 paper | `za_lagged_test`, `hbpza_test`, `segment_adf_test` | see the guide | see the guide | Herranz (2016); Herranz, Gentle and Wang (2017) |
+| Is the series pulled back only when it is far from its centre? | `threshold_test` | random walk without drift, independent symmetric increments | reversion outside a band, or another departure from that null | known ingredients, combined here |
+| Are several series all random walks, without cointegration? | `joint_unit_root_test` | random walks, no cointegration (`rank = 0`) | a root below one, a root above one, or cointegration | combined here |
+| How many stationary combinations do several series have? | `stacked_rank_test` | at most r of them | more than r | Johansen (1995), applied to lag pairs |
+
+- **"The lagged-series test"** means `lagged_series_test`. The break tests, the ERS tests and `threshold_test` are different
+  tests; please cite each by its own source.
+- **Choose the test before looking at the results.** Running several tests and reporting the one that rejects gives a
+  false-rejection rate above the stated level. If you run more than one, report them all.
+- **The package is not a complete collection.** It has no KPSS and no Phillips-Perron test, for example.
+
+## What the lagged-series test does
 
 In the model studied here the level of a series accumulates random shocks, as a random walk does;
 such a series is said to have a *unit root*. The test asks whether a single series `x` has a unit
@@ -85,7 +109,7 @@ model with independent shocks.
 | identity with the augmented Dickey–Fuller statistic and vector identity, p = k − 1 | written proof [T2]; the determinant factorisation is machine-checked; verified numerically |
 | asymptotic equivalence of the stacked and direct rank statistics, p < k − 1 | written proof [T2] in a first-order model with independent shocks; the rank condition is verified only without cointegration; not machine-checked |
 | signed root − τ → 0 in probability | written proof [T1] (not in Lean) |
-| joint test, `rank = 0`, sign flips: p-value valid in finite samples when the vectors of differences are jointly sign-symmetric (symmetry of each series alone is not enough), for any weights fixed in advance; the chance of flagging any member of a set of random walks whose differences are jointly sign-symmetric is at most the level | exchangeability argument (guide, Section 12.2) |
+| joint test, `rank = 0`, sign flips: p-value valid in finite samples when the vectors of differences are jointly sign-symmetric (symmetry of each series alone is not enough), for any weights fixed in advance; the chance of flagging any member of a set of random walks whose differences are jointly sign-symmetric is at most the level | exchangeability argument (guide, Section 13.2) |
 | joint test with a fitted null model (`rank ≥ 1` or `null_lags ≥ 1`) | the bootstrap of Cavaliere, Rahbek and Taylor (2012, 2014), whose theory covers the trace statistic; for the signed roots and the combination: simulation only |
 | other deterministic terms, serially dependent or heteroskedastic increments, other partners | simulation only |
 | size and power of every test | simulation only |
@@ -225,12 +249,13 @@ numerical output; none of its code is in the packages.
 
 ## Limits
 
-No statistician has refereed the proofs or the code. The packages were tested on Linux only, not on Windows, macOS or R-devel.
+No statistician has refereed the proofs or the code. The Python package is tested on Linux, Windows and macOS (Python 3.13)
+before each release. The R package was tested on Linux only, not on Windows, macOS or R-devel.
 
 ## How to cite
 
-Herranz, E. (2026). *lagrank: Lag-pair rank tests for unit roots* (version 0.8.5) [Software, guide, theory notes and Lean proofs].
-Zenodo. https://doi.org/10.5281/zenodo.25612584
+Herranz, E. (2026). *lagrank: Unit-root tests from lag pairs and for series with breaks* (version 0.8.6) [Software, guide, theory notes and Lean proofs].
+Zenodo. https://doi.org/10.5281/zenodo.25612583
 
 ## Author and acknowledgements
 

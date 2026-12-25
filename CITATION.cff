@@ -1,9 +1,9 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it and the theory note."
-title: "lagrank: lag-pair rank tests for unit roots"
-version: 0.8.5
-doi: 10.5281/zenodo.25612584
-date-released: "2026-12-24"
+title: "lagrank: unit-root tests from lag pairs and for series with breaks"
+version: 0.8.6
+doi: 10.5281/zenodo.25612583
+date-released: "2026-12-25"
 authors:
   - family-names: Herranz
     given-names: Edward

@@ -9,7 +9,7 @@ on:
       tag:
         description: Release tag to publish
         required: true
-        default: v0.8.5
+        default: v0.8.6
 
 permissions:
   contents: read

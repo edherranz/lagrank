@@ -5,6 +5,7 @@
 \usepackage{microtype}
 \usepackage{amsmath,amssymb}
 \usepackage{booktabs}
+\usepackage{array}
 \usepackage{enumitem}
 \usepackage{listings}
 \usepackage[hidelinks]{hyperref}
@@ -13,9 +14,9 @@
 \newcommand{\pkg}{\textsf{lagrank}}
 \newcommand{\fn}[1]{\texttt{#1}}
 
-\title{\pkg: lag-pair rank tests for unit roots\\[4pt]\large Package guide, version 0.8.5 (R and Python)}
+\title{\pkg: unit-root tests from lag pairs and for series with breaks\\[4pt]\large Package guide, version 0.8.6 (R and Python)}
 \author{Edward Herranz\thanks{AI systems used for coding, drafting and review are named in the
-Acknowledgements. 24 December 2026. Archive: \url{https://doi.org/10.5281/zenodo.25612584}.}}
+Acknowledgements. 25 December 2026. Archive: \url{https://doi.org/10.5281/zenodo.25612583}.}}
 \date{}
 
 \begin{document}
@@ -94,6 +95,40 @@ root below $-1$ or an unmodelled drift, also cause rejections, in one tail or th
 which the regressions have full rank, where $t$ is the augmented Dickey--Fuller $t$-ratio with
 $2k-1$ lagged differences and $\nu$ its residual degrees of freedom (the number of rows minus the
 number of coefficients) [T2, Corollary~1].
+
+\section{Which test to use}\label{sec:which}
+The package holds a family of unit-root tests, not one test in several forms. They differ in what they take as the null
+hypothesis and in what a rejection points to, so two of them can disagree on the same series without either being wrong.
+\begin{center}\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.23\textwidth}>{\raggedright\arraybackslash}p{0.235\textwidth}>{\raggedright\arraybackslash}p{0.21\textwidth}>{\raggedright\arraybackslash}p{0.235\textwidth}@{}}
+\toprule
+Question & Function & Null hypothesis & A rejection points to\\
+\midrule
+Does one series have a unit root? No break is suspected & \fn{lagged\_series\_test} & unit root, no break & a root below one or above one\\
+\addlinespace
+The same, with more power against roots below one & \fn{ers\_lagged\_test} & unit root, no break & a root below one or above one; the tail is named\\
+\addlinespace
+The same, against roots below one only & \fn{ers\_test} & unit root, no break & a root below one\\
+\addlinespace
+The level or slope may have changed once, at an unknown date & \fn{break\_test} & unit root, with or without a break & stationarity around a trend that may have a break\\
+\addlinespace
+The same, and a unit root with a break can be excluded beforehand & \fn{za\_test} & unit root, no break & stationarity around a broken trend, or a unit root with a break\\
+\addlinespace
+Is the series pulled back only when it is far from its centre? & \fn{threshold\_test} & random walk without drift, independent symmetric increments & reversion outside a band, or another departure from that null\\
+\addlinespace
+Are several series all random walks, without cointegration? & \fn{joint\_unit\_root\_test} with \texttt{rank = 0} & random walks, no cointegration & a root below one, a root above one, or cointegration\\
+\addlinespace
+How many stationary combinations do several series have? & \fn{stacked\_rank\_test} & at most $r$ of them & more than $r$\\
+\bottomrule
+\end{tabular}
+\end{center}
+\noindent \emph{The lagged-series test} means \fn{lagged\_series\_test} (Herranz, 2016). The other tests have other sources, named in
+their sections, and should be cited by them. The break procedures of the thesis and of Herranz, Gentle and Wang (2017) are
+\fn{za\_lagged\_test}, \fn{hbpza\_test} and \fn{segment\_adf\_test}; Section~\ref{sec:breaks} describes them.
+
+Choose the test before looking at the results. Running several tests and reporting the one that rejects gives a
+false-rejection rate above the stated level; if more than one is run, all should be reported. The package is not a
+complete collection: it has no KPSS and no Phillips--Perron test, for example.
 
 \section{Functions}
 \begin{center}\small
